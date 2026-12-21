@@ -3043,6 +3043,9 @@ function renderUnitBadges(){
  $$('.status-drop',el).forEach(s=>{s.onmouseenter=ev=>showStatusTip(s.dataset.effect,ev);s.onmousemove=moveTip;s.onmouseleave=hideTip;});
 }
 
+function setCombatLowerUiAway(away){
+ ['cHandWrap','cPlanSlots','combatBagPanel','combatLogPanel'].forEach(id=>document.getElementById(id)?.classList.toggle('turn-away',away));
+}
 function renderCombatUI(){
  renderTurnOrder();
  renderPlanSlots();
@@ -3057,7 +3060,7 @@ function renderCombatUI(){
 
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
- $('#cHandWrap')?.classList.remove('turn-away');
+ setCombatLowerUiAway(false);
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
@@ -4437,7 +4440,7 @@ async function resolveTurn(){
  if(Combat.busy||Combat.phase!=='PLAYER')return;
  Combat.busy=true;
  Combat.phase='EXEC';
- $('#cHandWrap')?.classList.add('turn-away');
+ setCombatLowerUiAway(true);
  Combat.sel=null;
  renderCombatUI();
  showCBanner('속도순 행동 개시');
