@@ -2671,8 +2671,7 @@ function clearSkillFx(){
 function burnDeadHeroCards(hero){
  if(!hero||hero.hp>0||hero._cardsBurned)return;
  hero._cardsBurned=true;
- const planned=new Set(Combat.plans.map(p=>p.card.uid));
- const doomed=Combat.hand.filter(c=>c.heroId===hero.id&&!planned.has(c.uid));
+ const doomed=Combat.hand.filter(c=>c.heroId===hero.id);
  doomed.forEach(c=>{
   const el=$(`#cHand .ccard[data-uid="${c.uid}"]`),rect=el?.getBoundingClientRect();
   if(!el||!rect)return;
@@ -2680,7 +2679,8 @@ function burnDeadHeroCards(hero){
   fx.style.left=`${rect.left}px`;fx.style.top=`${rect.top}px`;fx.style.width=`${rect.width}px`;fx.style.height=`${rect.height}px`;
   document.body.appendChild(fx);setTimeout(()=>fx.remove(),720);
  });
- Combat.hand=Combat.hand.filter(c=>c.heroId!==hero.id||planned.has(c.uid));
+ Combat.plans=Combat.plans.filter(p=>p.card.heroId!==hero.id);
+ Combat.hand=Combat.hand.filter(c=>c.heroId!==hero.id);
  if(Combat.sel?.heroId===hero.id)Combat.sel=null;
  renderCombatUI();
 }
@@ -2771,6 +2771,7 @@ function dealDamage(src,dst,raw,ignoreDef=false){
   let thorns=0; if(dst.st?.reflect)thorns+=Math.round(dmg*dst.st.reflect); if(dst.id==='rian')thorns+=0; if(dst.st&&dst.st.cnt>0)thorns+=6;
   if(thorns>0){src.hp=Math.max(0,src.hp-thorns);popText(src,`반사 -${thorns}`,'#ffb35a');}
  }
+ if(src?.side==='ally'&&src.hp<=0)burnDeadHeroCards(src);
  if(dst.id==='gaia'&&shieldBefore>0&&dst.shd<=0){dst.st.earthProtect=3;popText(dst,'대지의 보호','#b8ff83');}
  if(dst.side==='ally'&&dst.hp<=0)burnDeadHeroCards(dst);
  return dmg;
@@ -2790,6 +2791,8 @@ function selectCard(uid){
  if(!card)return;
  const owner=Combat.allies.find(a=>a.id===card.heroId);
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
+ const ownerAlreadyPlanned=Combat.plans.some(p=>p.card.heroId===card.heroId);
+ if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 카드를 사용했습니다`);return;}
  if(Combat.plans.length>=3){SFX.err();toast('턴당 최대 3장까지 예약할 수 있습니다');return;}
  if(card.tg==='all'||card.tg==='allies'){
   const slotIdx=Combat.plans.length;
@@ -2871,10 +2874,11 @@ function renderHand(){
  el.innerHTML=Combat.hand.filter(c=>!plannedUids.has(c.uid)).map(c=>{
   const owner=Combat.allies.find(a=>a.id===c.heroId);
   const dead=!owner||owner.hp<=0;
+  const locked=Combat.plans.some(p=>p.card.heroId===c.heroId);
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
-  return `<div class="ccard ${attrCls} ${c.kind==='ult'?'ult':''} ${isSel?'sel':''} ${isPlan?'planned':''} ${dead?'off':''} ${c._deal?'dealing':''}" data-uid="${c.uid}">
+  return `<div class="ccard ${attrCls} ${c.kind==='ult'?'ult':''} ${isSel?'sel':''} ${isPlan?'planned':''} ${dead?'off':''} ${locked?'locked':''} ${c._deal?'dealing':''}" data-uid="${c.uid}">
    <div class="cc-wm">${c.glyph}</div>
    <div class="cc-top">
     <span class="cc-hero"><span class="cc-gl">${c.glyph}</span><span class="cc-hnm">${c.heroName}</span></span>
@@ -2892,7 +2896,7 @@ function renderHand(){
  $$('.ccard',el).forEach(cardEl=>{
   const uid=+cardEl.dataset.uid;
   bindLongPressCard(cardEl,()=>Combat.hand.find(x=>x.uid===uid),()=>{
-   if(cardEl.classList.contains('off')||Combat.dealAnim)return;
+   if(cardEl.classList.contains('off')||cardEl.classList.contains('locked')||Combat.dealAnim)return;
    selectCard(uid);
   },null);
  });
@@ -4338,6 +4342,7 @@ function tickStatusEffects(){
 }
 
 function checkCombatEnd(){
+ Combat.allies.filter(a=>a.hp<=0).forEach(burnDeadHeroCards);
  [...Combat.allies,...Combat.enemies].forEach(leaveDeathLiquid);
  if(Combat.enemies.every(e=>e.hp<=0)){
   if(Combat.allies.some(a=>a.hp>0)){

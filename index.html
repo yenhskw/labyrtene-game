@@ -330,6 +330,8 @@ canvas{image-rendering:crisp-edges;image-rendering:pixelated;display:block}
  background:linear-gradient(180deg,#562418 0%,#2d120c 55%,#180907 100%);animation:ultCardGlow 2.1s ease-in-out infinite}
 .ccard.ult .cc-name{color:#ffcf7a;text-shadow:0 1px 3px #000,0 0 8px rgba(255,120,60,.55)}
 .ccard.off{opacity:.4;filter:grayscale(.75) brightness(.75);cursor:not-allowed}
+.ccard.locked{opacity:.46;filter:grayscale(1) brightness(.18);cursor:not-allowed;border-color:#161616;background:linear-gradient(180deg,#101010 0%,#050505 100%);box-shadow:inset 0 0 0 1px #000,0 3px 8px rgba(0,0,0,.9)}
+.ccard.locked::before,.ccard.locked::after{opacity:.08}
 #betaEndModal{position:absolute;inset:0;z-index:92;background:rgba(4,3,2,.68);backdrop-filter:blur(1.5px);display:none;align-items:center;justify-content:center}
 @keyframes cardDeal{
  0%{opacity:0;transform:translate(-140px,-95px) rotate(-14deg) scale(.62)}
