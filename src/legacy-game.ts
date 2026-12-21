@@ -16,7 +16,7 @@ const UI_TRANSLATIONS=[
  ['LABYRINTH SANCTUM · 미로 심층 성소','LABYRINTH SANCTUM'],
  // 타이틀 · 도움말 · 설정
  ['새 원정 시작','Start New Expedition'],['조작 · 규칙 안내','Controls & Rules'],['ENTER 키로 시작','Press ENTER to Start'],
- ['3대 속성','3 Attributes'],['공격력 ▶ 체력 ▶ 속도 ▶ 공격력 (상성 우위 1.35×)','Attack ▶ Vitality ▶ Speed ▶ Attack (1.35× Advantage)'],
+ ['3대 속성','3 Attributes'],['힘 ▶ 체력 ▶ 속도 ▶ 힘 (상성 우위 1.35×)','Attack ▶ Vitality ▶ Speed ▶ Attack (1.35× Advantage)'],
  ['영웅 9인 중 속성별 1명씩 합류 · 고용은 원정당 1회 · 카드 클릭/방향키=영웅 정보 보기','1 of 3 heroes per attribute joins · Recruit once per run · Click card / Arrow keys = Hero details'],
  ['시작 골드 60G · 수호자 클릭(또는 1·2·3키) · 소지품 더블클릭=반값 판매','Start with 60G · Click a Guardian (or keys 1·2·3) · Double-click inventory = Sell for half'],
  ['1막·2막·3막, 각 막 40노드 · 빛나는 노드를 눌러 이동','Acts 1–3, 40 nodes per act · Click a glowing node to move'],
@@ -30,7 +30,7 @@ const UI_TRANSLATIONS=[
  ['닫기','Close'],['드래그로 회전 · 방향키로 영웅 확인','Drag to rotate · Use the arrow keys to inspect heroes'],['미로로 진입','Enter the Labyrinth'],
  ['미공개','Undisclosed'],['고용 완료','Recruitment Complete'],['모집 중…','Recruiting…'],['원정대가 결성되었습니다!','The expedition has been formed!'],
  ['편성된 영웅이 없습니다','No heroes recruited'],['충전 게이지','Charge Gauge'],['합류','Joined'],
- ['STR 공격력','공격력'],['VIT 체력','체력'],['AGI 속도','속도'],['군주','BOSS'],
+ ['STR 힘','힘'],['VIT 체력','체력'],['AGI 속도','속도'],['군주','BOSS'],
  // 영웅 9인 이름 · 칭호 · 역할 · 패시브 · 스킬 · 필살기
  ['대검의 처형자','Greatsword Executioner'],['단일 처형 딜러','Single-Target Executioner'],['처형자의 눈','Executioner\'s Eye'],
  ['체력 30% 이하의 적에게 주는 피해 +50%.','+50% damage against enemies at 30% HP or below.'],
@@ -70,7 +70,7 @@ const UI_TRANSLATIONS=[
  ['별을 읽는 마도사','Star-Reading Mage'],['필살기 충전 · 약화','Ult Charge & Debuff'],['마력 순환','Mana Circulation'],
  ['매 턴 시작 시 필살기 게이지 +1 자동 충전.','Gain +1 Ultimate gauge automatically at turn start.'],
  ['마력 파동','Arcane Pulse'],['적 1명에게 6 피해 + 약화 1턴.','Deal 6 damage to 1 enemy + Weaken (1T).'],
- ['쇠약의 낙인','Brand of Frailty'],['적 전체 약화 (공격력 -25%, 2턴).','Weaken all enemies (ATK -25%, 2T).'],
+ ['쇠약의 낙인','Brand of Frailty'],['적 전체 약화 (힘 -25%, 2턴).','Weaken all enemies (ATK -25%, 2T).'],
  ['별의 붕괴','Star Collapse'],['적 전체 STR×1.8 피해 + 약화 3턴, 아군 필살기 +1.','Deal STR×1.8 damage to all enemies + Weaken (3T), Allies Ult +1.'],
  ['전장의 음유시인','Battlefield Bard'],['속력 버프 · 카드 +1','SPD Buff & Card Draw'],['지휘자의 박자','Conductor\'s Beat'],
  ['매 턴 첫 카드 사용 시 카드 +1 추가 보충.','Draw +1 extra card on the first card played each turn.'],
@@ -224,7 +224,7 @@ const UI_TRANSLATIONS=[
  ['전투','Battle'],['보물','Treasure'],['휴식','Rest'],['사건','Event'],['상점','Shop'],['보스','Boss'],
  ['공격','Attack'],['치유','Heal'],['보호막','Shield'],['지원','Support'],['약화','Debuff'],
  ['패시브','Passive'],['필살기','Ultimate'],['필살','ULT'],['액티브','Active'],['재사용','Reusable'],['1회용','One-time'],
- ['공격력','Attack'],['체력','HP'],['속도','Speed']
+ ['힘','Attack'],['체력','HP'],['속도','Speed']
 ];
 const UI_TRANSLATIONS_SORTED=UI_TRANSLATIONS.slice().sort((a,b)=>b[0].length-a[0].length);
 const UI_EXACT_MAP=new Map(UI_TRANSLATIONS);
@@ -363,30 +363,30 @@ function syncTitleBgm(active){
 addEventListener('pointerdown',()=>{SFX.init();SFX.ctx&&SFX.ctx.resume();if(Game.state==='TITLE')syncTitleBgm(true);});
 
 /* ============ 영웅 데이터 ============ */
-const ATTR={STR:'공격력',VIT:'체력',AGI:'속도'}, ATTR_COL={STR:0xe0493c,VIT:0x52c26e,AGI:0x4aa8ec};
+const ATTR={STR:'힘',VIT:'체력',AGI:'속도'}, ATTR_COL={STR:0xe0493c,VIT:0x52c26e,AGI:0x4aa8ec};
 const HEROES=[
  {id:'kain',name:'카인',title:'대검의 처형자',attr:'STR',glyph:'⚔️',role:'단일 처형 딜러',st:{hp:110,str:9,vit:4,agi:5,spd:5},
   passive:{n:'처형자의 눈',d:'체력이 40% 이하인 적에게 주는 피해가 30% 증가합니다.'},
   skills:[
-   {n:'대검 강타',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',d:'적 1명에게 공격력의 120% 피해.'},
-   {n:'참격 일섬',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',d:'적 1명에게 공격력의 100% 피해.'}
+   {n:'대검 강타',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',d:'적 1명에게 힘의 120% 피해.'},
+   {n:'참격 일섬',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',d:'적 1명에게 힘의 100% 피해.'}
   ],
-  ult:{n:'처형의 검 해방',tg:'enemy',pow:1,stat:'str',atkMult:3,atkDur:5,d:'5턴 동안 공격력 수치가 3배 증가.'},
+  ult:{n:'처형의 검 해방',tg:'enemy',pow:1,stat:'str',atkMult:3,atkDur:5,d:'5턴 동안 힘 수치가 3배 증가.'},
   look:{armor:0x3a3d45,trim:0x9a2020,cloth:0x2a1a1a,cape:0x7a1616,head:'helm',eye:0xff3a2a,weapon:'greatsword'},
   idle:{sway:.01,fn:(P,t)=>{P.extra.w.rotation.z=-.12+Math.sin(t*.8)*.05}}},
  {id:'valen',name:'발렌',title:'분쇄하는 광전사',attr:'STR',glyph:'🪓',role:'광역 딜러',st:{hp:130,str:8,vit:6,agi:3,spd:3},
-  passive:{n:'광전사의 피',d:'체력이 감소할수록 공격력이 증가합니다. 최소 1.1배, 최대 4배.'},
+  passive:{n:'광전사의 피',d:'체력이 감소할수록 힘이 증가합니다. 최소 1.1배, 최대 4배.'},
   skills:[
-   {n:'회전 베기',c:2,t:'공격',tg:'all',pow:1,stat:'str',d:'적 전체에게 공격력의 100% 피해.'},
-   {n:'도끼 투척',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',defDown:2,d:'적 1명에게 공격력의 120% 피해, 2턴 동안 방어력 감소.'}
+   {n:'회전 베기',c:2,t:'공격',tg:'all',pow:1,stat:'str',d:'적 전체에게 힘의 100% 피해.'},
+   {n:'도끼 투척',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',defDown:2,d:'적 1명에게 힘의 120% 피해, 2턴 동안 방어력 감소.'}
   ],
-  ult:{n:'대지 분쇄',tg:'all',pow:1,stat:'str',crush:true,d:'적 전체에게 공격력의 100% 분쇄 피해.'},
+  ult:{n:'대지 분쇄',tg:'all',pow:1,stat:'str',crush:true,d:'적 전체에게 힘의 100% 분쇄 피해.'},
   look:{armor:0x5a4630,trim:0xb07a2a,cloth:0x3b2a1a,head:'horns',eye:0xff9a2a,weapon:'axe',pauld:1.5,scale:[1.12,1.06,1.12]},
   idle:{bob:.02,arm:.08,speed:.9,fn:(P,t)=>{P.extra.w.rotation.z=Math.sin(t*1.1)*.08}}},
  {id:'seraphin',name:'세라핀',title:'빛의 성녀',attr:'VIT',glyph:'✨',role:'회복 · 보호막 지원',st:{hp:90,str:3,vit:8,agi:5,spd:5},
   passive:{n:'성녀의 가호',d:'매 턴 시작 시 체력이 가장 낮은 아군을 잃은 체력의 15%만큼 회복합니다.'},
   skills:[
-   {n:'치유의 빛',c:1,t:'치유',tg:'ally',healStat:'str',d:'아군 1명을 자신의 공격력만큼 회복.'},
+   {n:'치유의 빛',c:1,t:'치유',tg:'ally',healStat:'str',d:'아군 1명을 자신의 힘만큼 회복.'},
    {n:'수호의 성역',c:1,t:'보호막',tg:'allies',shd:0,reflect:.4,d:'모든 아군에게 빛의 방패를 부여합니다. 받은 피해의 40%를 반사.'}
   ],
   ult:{n:'신의 축복',tg:'allies',heal:20,shd:10,cleanse:true,d:'모든 아군의 디버프를 해제하고 체력 20 회복, 보호막 10 부여.'},
@@ -404,7 +404,7 @@ const HEROES=[
  {id:'morgan',name:'모르간',title:'독의 연금술사',attr:'STR',glyph:'🧪',role:'중독 · 흡혈',st:{hp:95,str:6,vit:5,agi:6,spd:6},
   passive:{n:'혈액 연금',d:'피해를 입히면 피해량의 30%를 회복합니다. 출혈·맹독·중독이 있는 적에게는 50% 회복.'},
   skills:[
-   {n:'독 단검',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',psn:4,pierce:true,d:'적 1명에게 공격력의 100% 관통 피해, 4턴 중독.'},
+   {n:'독 단검',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',psn:4,pierce:true,d:'적 1명에게 힘의 100% 관통 피해, 4턴 중독.'},
    {n:'연금술',c:1,t:'약화',tg:'all',selfCost:4,venom:5,d:'자신의 체력 4를 소모하고 모든 적에게 5턴 맹독.'}
   ],
   ult:{n:'역병의 부름',tg:'all',psn:5,bld:5,venom:5,d:'적 전체에게 중독·출혈·맹독을 5턴 부여.'},
@@ -413,7 +413,7 @@ const HEROES=[
  {id:'rian',name:'리안',title:'철벽의 수호기사',attr:'VIT',glyph:'🛡️',role:'전체 보호막 · 반격',st:{hp:140,str:4,vit:9,agi:3,spd:3},
   passive:{n:'철벽의 맹세',d:'보호막 스킬을 사용할 때마다 받는 피해가 5%씩 감소합니다(최대 50%).'},
   skills:[
-   {n:'방패 타격',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',selfShd:5,d:'적 1명에게 공격력의 100% 피해, 자신에게 보호막 5.'},
+   {n:'방패 타격',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',selfShd:5,d:'적 1명에게 힘의 100% 피해, 자신에게 보호막 5.'},
    {n:'수호의 방패',c:2,t:'보호막',tg:'allies',shd:8,d:'모든 아군에게 보호막 8 부여.'}
   ],
   ult:{n:'불굴의 방패',tg:'allies',shd:10,taunt:2,d:'모든 아군에게 보호막 10, 2턴 동안 도발.'},
@@ -422,7 +422,7 @@ const HEROES=[
  {id:'zephyr',name:'제피르',title:'폭풍의 궁수',attr:'AGI',glyph:'🏹',role:'관통 · 출혈',st:{hp:85,str:6,vit:3,agi:9,spd:8},
   passive:{n:'바람의 사수',d:'모든 공격으로 준 피해의 절반만큼 다른 적들에게 추가 피해.'},
   skills:[
-   {n:'관통 사격',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',pierce:true,d:'적 1명에게 공격력의 120% 관통 피해.'},
+   {n:'관통 사격',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',pierce:true,d:'적 1명에게 힘의 120% 관통 피해.'},
    {n:'갈퀴 화살',c:1,t:'공격',tg:'enemy',flat:8,d:'적 1명에게 8 피해.'}
   ],
   ult:{n:'폭풍 화살비',tg:'all',flat:14,aliveBonus:8,d:'적 전체에게 14 피해, 살아있는 적 수만큼 피해 +8.'},
@@ -431,8 +431,8 @@ const HEROES=[
  {id:'elara',name:'엘라라',title:'별을 읽는 마도사',attr:'AGI',glyph:'🔮',role:'필살기 충전 · 약화',st:{hp:80,str:5,vit:4,agi:8,spd:7},
   passive:{n:'마력 순환',d:'필살기 게이지 한 칸당 주는 피해가 15% 증가합니다.'},
   skills:[
-   {n:'마력 파동',c:1,t:'공격',tg:'enemy',pow:.5,stat:'str',magic:true,stun:2,d:'적 1명에게 공격력의 50% 마력 피해. 필살기 게이지가 4칸 이상이면 2턴 기절.'},
-   {n:'쇠약의 낙인',c:2,t:'약화',tg:'all',wk:3,d:'적 전체에게 3턴 동안 공격력 -25%.'}
+   {n:'마력 파동',c:1,t:'공격',tg:'enemy',pow:.5,stat:'str',magic:true,stun:2,d:'적 1명에게 힘의 50% 마력 피해. 필살기 게이지가 4칸 이상이면 2턴 기절.'},
+   {n:'쇠약의 낙인',c:2,t:'약화',tg:'all',wk:3,d:'적 전체에게 3턴 동안 힘 -25%.'}
   ],
   ult:{n:'별의 붕괴',tg:'all',flat:22,d:'적 전체에게 22 피해.'},
   look:{armor:0x3a2a5a,trim:0xb78cff,cloth:0x2a1f48,cape:0x22183c,head:'wizhat',eye:0xe0b8ff,weapon:'orb'},
@@ -1995,7 +1995,7 @@ function renderSlots(){
  $$('#slots .draft-scroll').forEach((el,i)=>{el.onclick=()=>{if(Game.drawing)return;const h=heroOf(Game.party[i]);if(!h)return;SFX.click();preview(HEROES.indexOf(h),true);};});
  $('#cnt').textContent=`${Game.party.length}/3`;
  const m={STR:0,VIT:0,AGI:0};Game.party.forEach(id=>m[heroOf(id).attr]++);
- $('#mix').textContent=Game.party.length?`공격력 ${m.STR} · 체력 ${m.VIT} · 속도 ${m.AGI}`:'';
+ $('#mix').textContent=Game.party.length?`힘 ${m.STR} · 체력 ${m.VIT} · 속도 ${m.AGI}`:'';
  $('#btnGo').disabled=!Game.hired;
  $('#btnGo').className='btn'+(Game.hired?'':' alt');
  $('#btnHire').disabled=Game.hired||Game.drawing;
@@ -2010,7 +2010,7 @@ function renderDetail(h){
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
    <div><div class="hd" style="font-size:20px;font-weight:800">${h.name}</div><div style="font-size:11.5px;color:#a89a80">${h.role}</div></div>${badge(h.attr)}</div>
   <div style="background:rgba(0,0,0,.35);padding:6px 10px;margin-bottom:8px;border:1px solid #000">
-   ${bar('HP',h.st.hp,150,'linear-gradient(90deg,#8a1f1f,#d84a3a)')}${bar('공격력',h.st.str,10,'var(--str)')}${bar('체력',h.st.vit,10,'var(--vit)')}${bar('속도',h.st.agi,10,'var(--agi)')}${bar('행동 속도',h.st.spd,10,'#e2b857')}</div>
+   ${bar('HP',h.st.hp,150,'linear-gradient(90deg,#8a1f1f,#d84a3a)')}${bar('힘',h.st.str,10,'var(--str)')}${bar('체력',h.st.vit,10,'var(--vit)')}${bar('속도',h.st.agi,10,'var(--agi)')}${bar('행동 속도',h.st.spd,10,'#e2b857')}</div>
   <div class="sec" style="border-left-color:#c9a8ff"><h4>패시브 · ${h.passive.n}<span class="tag t-패시브">PASSIVE</span></h4><p>${h.passive.d}</p></div>
   ${h.skills.map(sk).join('')}
   <div class="sec" style="border-left-color:#ff7a5a;background:rgba(80,20,10,.35)"><h4>필살기 · ${h.ult.n}<span class="tag t-필살">ULT</span></h4><p>${h.ult.d}</p>
@@ -2156,6 +2156,7 @@ function mergeHandCards(sourceUid,targetUid){
  const star=Math.min(3,(source.star||1)+1);
  const merged={...target,star,uid:cardUid++};
  Combat.hand.splice(Math.max(si,ti),1);Combat.hand.splice(Math.min(si,ti),1,merged);
+ Combat.fusionLocked[source.heroId]=true;
  SFX.ult();toast(`${merged.n} ★${star} 합성!`);
  return true;
 }
@@ -2469,8 +2470,8 @@ function nodeModal(n){
    `<div class="camp-actions">${mBtn('back','◀ 돌아가기',1,true)}${mBtn('rest','🔥 휴식 · 전원 HP +35%',2,false)}${mBtn('train','✦ 한 명 강화 · 공/체/방 +소폭',2,false)}</div>`,
    {back:closeModal,rest:()=>{advance(n);healAll(.35);SFX.pick();toast('🔥 모든 아군이 체력을 회복했습니다');finish();},train:()=>{
     const heroes=Game.party.map(id=>{const h=heroOf(id),st=campStats(h);return `<button class="camp-hero" data-act="campHero" data-id="${id}"><div style="font-size:22px">${h.glyph}</div><b>${h.name}</b><div style="font-size:11px;color:#bcae95;margin-top:3px">HP ${Game.hp[id]}/${st.maxHp} · 공격 ${st.str} · 방어 ${st.def}</div></button>`;}).join('');
-    modal(campIntro+`<div style="font-size:13px;color:#ffe08a;margin-bottom:8px;text-align:center">강화할 아군 한 명을 선택하십시오. 공격력·최대 체력·방어력이 모두 증가합니다.</div><div class="camp-heroes">${heroes}</div>`+`<div class="camp-actions">${mBtn('campBack','◀ 선택지로 돌아가기',1,true)}</div>`,
-     {campBack:()=>nodeModal(n),campHero:b=>{const id=b.dataset.id;Game.run.campBuffs=Game.run.campBuffs||{};const old=Game.run.campBuffs[id]||{str:0,hp:0,def:0};Game.run.campBuffs[id]={str:old.str+1,hp:old.hp+10,def:old.def+1};const st=campStats(heroOf(id));Game.hp[id]=Math.min(st.maxHp,(Game.hp[id]??st.maxHp)+10);advance(n);SFX.pick();toast(`${heroOf(id).name}의 공격력·체력·방어력이 강화되었습니다`);finish();}});
+    modal(campIntro+`<div style="font-size:13px;color:#ffe08a;margin-bottom:8px;text-align:center">강화할 아군 한 명을 선택하십시오. 힘·최대 체력·방어력이 모두 증가합니다.</div><div class="camp-heroes">${heroes}</div>`+`<div class="camp-actions">${mBtn('campBack','◀ 선택지로 돌아가기',1,true)}</div>`,
+     {campBack:()=>nodeModal(n),campHero:b=>{const id=b.dataset.id;Game.run.campBuffs=Game.run.campBuffs||{};const old=Game.run.campBuffs[id]||{str:0,hp:0,def:0};Game.run.campBuffs[id]={str:old.str+1,hp:old.hp+10,def:old.def+1};const st=campStats(heroOf(id));Game.hp[id]=Math.min(st.maxHp,(Game.hp[id]??st.maxHp)+10);advance(n);SFX.pick();toast(`${heroOf(id).name}의 힘·체력·방어력이 강화되었습니다`);finish();}});
    }});
  }else if(n.type==='SHOP'){
   modal(mHead(T.ic,'떠돌이 상점',sub)+`<div style="font-size:13px;line-height:1.7">길목에 떠돌이 상인 <b style="color:#ffe08a">오르디르스</b>가 봇짐을 풀고 기다리고 있습니다.<br>현재 골드 <b style="color:#ffe08a">${Game.gold}G</b></div>`+
@@ -2560,7 +2561,7 @@ function runResult(kind){
 function defeat(){runResult('defeat');}
 
 /* ============ COMBAT (3D 전투 로직 & UI) ============ */
-const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false};
+const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false,fusionLocked:{}};
 let cardUid=1,cArrowMeshes=[];
 const hasPassive=id=>Game.inv.some(e=>e.id===id);
 const effSpd=u=>Math.max(1,(u.spd||5)+(u.st.spd||0));
@@ -2838,6 +2839,7 @@ function selectCard(uid){
  if(!card)return;
  const owner=Combat.allies.find(a=>a.id===card.heroId);
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
+ if(Combat.fusionLocked[card.heroId]){SFX.err();toast(`${owner.name}은(는) 카드를 합성하여 이번 턴에는 행동할 수 없습니다`);return;}
  const ownerAlreadyPlanned=Combat.plans.some(p=>p.card.heroId===card.heroId);
  if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 카드를 사용했습니다`);return;}
  if(Combat.plans.length>=3){SFX.err();toast('턴당 최대 3장까지 예약할 수 있습니다');return;}
@@ -2921,7 +2923,7 @@ function renderHand(){
  el.innerHTML=Combat.hand.filter(c=>!plannedUids.has(c.uid)).map(c=>{
   const owner=Combat.allies.find(a=>a.id===c.heroId);
   const dead=!owner||owner.hp<=0;
-  const locked=Combat.plans.some(p=>p.card.heroId===c.heroId);
+  const locked=Combat.plans.some(p=>p.card.heroId===c.heroId)||!!Combat.fusionLocked[c.heroId];
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
@@ -3054,6 +3056,7 @@ function renderCombatUI(){
 
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
+ Combat.fusionLocked={};
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
