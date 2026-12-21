@@ -2541,7 +2541,7 @@ function defeat(){runResult('defeat');}
 
 /* ============ COMBAT (3D 전투 로직 & UI) ============ */
 const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false};
- let cardUid=1,cArrowMeshes=[],lastPlanSlotLimit=3;
+ let cardUid=1,cArrowMeshes=[],lastPlanLockedSlots=0;
 const hasPassive=id=>Game.inv.some(e=>e.id===id);
 const effSpd=u=>Math.max(1,(u.spd||5)+(u.st.spd||0));
 const attrMult=(a,d)=>{
@@ -2802,17 +2802,11 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  return dmg;
 }
 
- function skillPlanLimit(nextCard){
-  const stars=Combat.plans.filter(p=>p.card.kind==='skill').map(p=>p.card.star||1);
-  if(nextCard)stars.push(nextCard.star||1);
-  if(stars.includes(3))return 1;
-  if(stars.includes(2))return 2;
-  return 3;
- }
- function canPlanSkillCard(card){
-  const count=Combat.plans.filter(p=>p.card.kind==='skill').length;
-  return count<skillPlanLimit(card);
- }
+ function planSlotCost(card){return card?.kind==='skill'?Math.max(1,Math.min(3,card.star||1)):1;}
+ function usedPlanSlots(){return Combat.plans.reduce((sum,p)=>sum+planSlotCost(p.card),0);}
+ function canPlanCard(card){return usedPlanSlots()+planSlotCost(card)<=3;}
+ function lockedPlanSlots(){return Combat.plans.reduce((sum,p)=>sum+Math.max(0,planSlotCost(p.card)-1),0);}
+ function reflowPlanSlots(){let slot=0;Combat.plans.forEach(p=>{p.slot=slot;slot+=planSlotCost(p.card);});}
  function skillLimitMessage(card){
   return (card.star||1)>=3?'3성 스킬 카드는 이번 턴에 1장만 사용할 수 있습니다': '2성 스킬 카드가 포함된 턴에는 스킬 카드를 2장까지 사용할 수 있습니다';
  }
@@ -2820,7 +2814,7 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  if(Combat.busy||Combat.phase!=='PLAYER')return;
  const existingIdx=Combat.plans.findIndex(p=>p.card.uid===uid);
  if(existingIdx>=0){
-  Combat.plans.splice(existingIdx,1);
+  Combat.plans.splice(existingIdx,1);reflowPlanSlots();
   Combat.sel=null;
   SFX.drop();
   renderCombatUI();
@@ -2832,11 +2826,10 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
  const ownerAlreadyPlanned=card.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===card.heroId&&p.card.kind==='skill');
  if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 스킬을 사용했습니다`);return;}
- if(Combat.plans.length>=skillPlanLimit()){SFX.err();toast('이번 턴에는 더 사용할 수 있는 예약 슬롯이 없습니다');return;}
- if(card.kind==='skill'&&!canPlanSkillCard(card)){SFX.err();toast(skillLimitMessage(card));return;}
+ if(!canPlanCard(card)){SFX.err();toast('이 카드는 남은 예약 슬롯보다 많은 슬롯을 차지합니다');return;}
  if(card.tg==='all'||card.tg==='allies'){
-  const slotIdx=Combat.plans.length;
-  Combat.plans.push({card,target:null});
+  const slotIdx=usedPlanSlots();
+  Combat.plans.push({card,target:null,slot:slotIdx});
   Combat.sel=null;
   SFX.pick();
   animateCardEquip(card.uid,slotIdx);
@@ -2870,9 +2863,8 @@ function pickTarget(u){
  if(c.tg==='enemy'&&u.side!=='enemy'){SFX.err();toast('적 대상을 선택하십시오');return;}
  if(c.tg==='ally'&&u.side!=='ally'){SFX.err();toast('아군 대상을 선택하십시오');return;}
  if(c.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===c.heroId&&p.card.kind==='skill')){Combat.sel=null;SFX.err();toast('이 캐릭터는 이번 턴에 이미 스킬을 사용했습니다');renderCombatUI();return;}
- if(c.kind==='skill'&&!canPlanSkillCard(c)){Combat.sel=null;SFX.err();toast(skillLimitMessage(c));renderCombatUI();return;}
-  if(Combat.plans.length>=skillPlanLimit()){Combat.sel=null;SFX.err();toast('이번 턴에는 더 사용할 수 있는 예약 슬롯이 없습니다');renderCombatUI();return;}
-  const slotIdx=Combat.plans.length;Combat.plans.push({card:c,target:u,targetUid:u.uid});
+ if(!canPlanCard(c)){Combat.sel=null;SFX.err();toast('이 카드는 남은 예약 슬롯보다 많은 슬롯을 차지합니다');renderCombatUI();return;}
+  const slotIdx=usedPlanSlots();Combat.plans.push({card:c,target:u,targetUid:u.uid,slot:slotIdx});
   Combat.sel=null;
   SFX.pick();
   animateCardEquip(c.uid,slotIdx);
@@ -2892,31 +2884,34 @@ function renderTurnOrder(){
 function renderPlanSlots(){
  const el=$('#cPlanSlots');
  if(!el)return;
- const slotLimit=skillPlanLimit();
- if(slotLimit<lastPlanSlotLimit)SFX.lock();
- lastPlanSlotLimit=slotLimit;
+ const lockedSlots=lockedPlanSlots();
+ if(lockedSlots>lastPlanLockedSlots)SFX.lock();
+ lastPlanLockedSlots=lockedSlots;
  el.innerHTML=[0,1,2].map(i=>{
-  const p=Combat.plans[i];
-  if(!p&&i>=slotLimit)return `<div class="pslot locked"><div class="ps-lock">🔒</div><div style="font-size:10px">사용 불가</div></div>`;
+  const p=Combat.plans.find(plan=>(plan.slot??Combat.plans.indexOf(plan))===i);
+  const occupied=Combat.plans.some(plan=>{const start=plan.slot??Combat.plans.indexOf(plan);return i>start&&i<start+planSlotCost(plan.card);});
+  if(occupied)return `<div class="pslot locked"><div class="ps-lock">🔒</div><div style="font-size:10px">사용 불가</div></div>`;
   if(!p)return `<div class="pslot"><div class="ps-crest">${i+1}</div><div style="font-size:10px">예약 슬롯</div></div>`;
   const c=p.card;
   return `<div class="pslot filled" data-slot="${i}"><div style="font-size:10px;color:#bfae8a">${c.heroName}</div><div style="font-size:24px">${c.glyph}</div><div style="font-weight:800;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${c.n}</div></div>`;
  }).join('');
  $$('.pslot.filled',el).forEach(slotEl=>{
-  const idx=+slotEl.dataset.slot;
-  bindLongPressCard(slotEl,()=>Combat.plans[idx]?.card,()=>{
+  const slot=+slotEl.dataset.slot;
+  const plan=Combat.plans.find(p=>(p.slot??Combat.plans.indexOf(p))===slot);
+  bindLongPressCard(slotEl,()=>plan?.card,()=>{
    if(Combat.busy||Combat.phase!=='PLAYER')return;
-   Combat.plans.splice(idx,1);
+   const idx=Combat.plans.indexOf(plan);if(idx<0)return;
+   Combat.plans.splice(idx,1);reflowPlanSlots();
    SFX.drop();
    renderCombatUI();
-  },idx);
+  },slot);
  });
 }
 
 function renderHand(){
  const el=$('#cHand');
  if(!el)return;
- $$('#cPlanPips .chand-pip').forEach((pip,i)=>pip.classList.toggle('on',i<Combat.plans.length));
+ $$('#cPlanPips .chand-pip').forEach((pip,i)=>pip.classList.toggle('on',i<usedPlanSlots()));
  const plannedUids=new Set(Combat.plans.map(p=>p.card.uid));
  el.innerHTML=Combat.hand.filter(c=>!plannedUids.has(c.uid)).map(c=>{
   const owner=Combat.allies.find(a=>a.id===c.heroId);
@@ -3063,7 +3058,7 @@ function renderCombatUI(){
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
  setCombatLowerUiAway(false);
- lastPlanSlotLimit=3;
+ lastPlanLockedSlots=0;
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
