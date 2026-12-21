@@ -2883,6 +2883,8 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  if(!card)return;
  const owner=Combat.allies.find(a=>a.id===card.heroId);
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
+ const ownerAlreadyPlanned=card.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===card.heroId&&p.card.kind==='skill');
+ if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 스킬을 사용했습니다`);return;}
  if(Combat.plans.length>=3){SFX.err();toast('턴당 최대 3장까지 예약할 수 있습니다');return;}
  if(card.kind==='skill'&&!canPlanSkillCard(card)){SFX.err();toast(skillLimitMessage(card));return;}
  if(card.tg==='all'||card.tg==='allies'){
@@ -2920,6 +2922,7 @@ function pickTarget(u){
  const c=Combat.sel;
  if(c.tg==='enemy'&&u.side!=='enemy'){SFX.err();toast('적 대상을 선택하십시오');return;}
  if(c.tg==='ally'&&u.side!=='ally'){SFX.err();toast('아군 대상을 선택하십시오');return;}
+ if(c.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===c.heroId&&p.card.kind==='skill')){Combat.sel=null;SFX.err();toast('이 캐릭터는 이번 턴에 이미 스킬을 사용했습니다');renderCombatUI();return;}
  if(c.kind==='skill'&&!canPlanSkillCard(c)){Combat.sel=null;SFX.err();toast(skillLimitMessage(c));renderCombatUI();return;}
   const slotIdx=Combat.plans.length;Combat.plans.push({card:c,target:u,targetUid:u.uid});
   Combat.sel=null;
@@ -2966,7 +2969,7 @@ function renderHand(){
  el.innerHTML=Combat.hand.filter(c=>!plannedUids.has(c.uid)).map(c=>{
   const owner=Combat.allies.find(a=>a.id===c.heroId);
   const dead=!owner||owner.hp<=0;
-  const locked=false;
+  const locked=c.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===c.heroId&&p.card.kind==='skill');
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
