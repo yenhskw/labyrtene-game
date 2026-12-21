@@ -528,7 +528,7 @@ canvas{image-rendering:crisp-edges;image-rendering:pixelated;display:block}
         <div><b style="color:#ffe08a">원정대 고용</b> 영웅 9인 중 속성별 1명씩 합류 · 고용은 원정당 1회 · 카드 클릭/방향키=영웅 정보 보기</div>
         <div><b style="color:#ffe08a">상점</b> 시작 골드 60G · 수호자 클릭(또는 1·2·3키) · 소지품 더블클릭=반값 판매</div>
         <div><b style="color:#ffe08a">미로 지도</b> 1막·2막·3막, 각 막 40노드 · 빛나는 노드를 눌러 이동</div>
-        <div><b style="color:#ffe08a">3D 전투</b> 기본 스킬 6장 + 무작위 1장(최대 7장) 시작 · 턴당 최대 3장 예약 후 속도(SPD) 순 일제 실행</div>
+        <div><b style="color:#ffe08a">3D 전투</b> 기본 스킬 6장으로 시작 · 이후 무작위 보충(최대 6장) · 턴당 최대 3장 예약 후 속도(SPD) 순 일제 실행</div>
         <div style="text-align:center;margin-top:12px"><button id="helpClose" class="btn alt">닫기</button></div>
       </div>
     </div>
@@ -6168,7 +6168,7 @@ const UI_TRANSLATIONS=[
  ['영웅 9인 중 속성별 1명씩 합류 · 고용은 원정당 1회 · 카드 클릭/방향키=영웅 정보 보기','1 of 3 heroes per attribute joins · Recruit once per run · Click card / Arrow keys = Hero details'],
  ['시작 골드 60G · 수호자 클릭(또는 1·2·3키) · 소지품 더블클릭=반값 판매','Start with 60G · Click a Guardian (or keys 1·2·3) · Double-click inventory = Sell for half'],
  ['1막·2막·3막, 각 막 40노드 · 빛나는 노드를 눌러 이동','Acts 1–3, 40 nodes per act · Click a glowing node to move'],
- ['3D 전투','3D Combat'],['기본 스킬 6장 + 무작위 1장(최대 7장) 시작 · 턴당 최대 3장 예약 후 속도(SPD) 순 일제 실행','Start with 6 base skills + 1 random (max 7) · Plan up to 3 cards/turn, then execute in SPD order'],
+ ['3D 전투','3D Combat'],['기본 스킬 6장으로 시작 · 이후 무작위 보충(최대 6장) · 턴당 최대 3장 예약 후 속도(SPD) 순 일제 실행','Start with 6 base skills · Draw random cards afterward (max 6) · Plan up to 3 cards/turn, then execute in SPD order'],
  ['사운드 음량','Sound Volume'],['음소거 해제됨','Unmuted'],['음소거 하기','Mute'],['음소거 해제','Unmute'],['음악 음량','Music Volume'],['음악 음소거 하기','Mute Music'],['음악 음소거 해제','Unmute Music'],['언어 설정','Language'],['한국어','한국어'],['확인','Confirm'],['타겟됨','TARGETED'],
  // 편성 · 신청원 · 영웅 정보
  ['원정대 고용','Expedition Recruitment'],['영웅 9인 중 속성별 1명씩 무작위로 합류합니다','One hero from each attribute joins at random'],['타이틀','Title'],['설정','Settings'],
@@ -8759,15 +8759,12 @@ function makeHeroCards(h,includeUlt=false){
 }
 
 function buildStartingHand(){
- const hand=[],basePool=[];
+ const hand=[];
  Combat.allies.forEach(a=>{
   if(a.hp<=0)return;
-  makeHeroCards(a.hero,false).forEach(c=>{hand.push({...c,uid:cardUid++});basePool.push(c);});
+  makeHeroCards(a.hero,false).forEach(c=>hand.push({...c,uid:cardUid++}));
  });
- if(basePool.length&&hand.length<7){
-  hand.push({...rnd(basePool),uid:cardUid++});
- }
- return hand.slice(0,7);
+ return hand.slice(0,6);
 }
 
 function drawCards(cnt=99){
@@ -8787,13 +8784,13 @@ function drawCards(cnt=99){
  if(!pool.length&&!guaranteedUlts.length)return [];
  const added=[];
  for(const gUlt of guaranteedUlts){
-  if(Combat.hand.length+added.length>=7)break;
+  if(Combat.hand.length+added.length>=6)break;
   if(!added.some(x=>x.heroId===gUlt.heroId&&x.kind==='ult')){
    added.push({...gUlt,uid:cardUid++});
   }
  }
  let drawn=0;
- while(Combat.hand.length+added.length<7&&drawn<cnt){
+ while(Combat.hand.length+added.length<6&&drawn<cnt){
   const cur=[...Combat.hand,...added];
   const ults=cur.filter(c=>c.kind==='ult');
   const cands=pool.filter(c=>c.kind!=='ult'||!ults.some(u=>u.heroId===c.heroId));
@@ -9270,7 +9267,7 @@ async function startPlayerTurn(isFirst=false){
  Combat.allies.forEach(a=>{
   if(a.hp>0&&a.ult>=5&&!Combat.hand.some(h=>h.heroId===a.id&&h.kind==='ult')){
    const ultCard={...a.hero.ult,kind:'ult',t:'필살',heroId:a.id,heroName:a.name,glyph:a.glyph,attr:a.attr,uid:cardUid++};
-   if(Combat.hand.length>=7)Combat.hand.pop();
+   if(Combat.hand.length>=6)Combat.hand.pop();
    Combat.hand.unshift(ultCard);
   }
  });
@@ -9278,7 +9275,7 @@ async function startPlayerTurn(isFirst=false){
  if(isFirst){
   await dealCardsAnim(buildStartingHand(),true);
  }else{
-  await dealCardsAnim(drawCards(7-Combat.hand.length),false);
+  await dealCardsAnim(drawCards(6-Combat.hand.length),false);
  }
 }
 
@@ -10532,7 +10529,7 @@ async function executeAllyPlan(p){
  if(c.supportAll)Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=c.shd||0;});
  if(c.kind==='ult'&&u.id==='kain'){u.st.atkMult=3;u.st.atkTurns=5;}
  if(c.allyUlt)Combat.allies.forEach(a=>{if(a.hp>0)a.ult=Math.min(5,a.ult+c.allyUlt);});
- if(c.kind==='ult'){u.ult=0;SFX.ult();} else {u.ult=Math.min(5,u.ult+1);if(u.ult>=5&&!Combat.hand.some(h=>h.heroId===u.id&&h.kind==='ult')&&!Combat.plans.some(p=>p.card.heroId===u.id&&p.card.kind==='ult')){const ultCard={...u.hero.ult,kind:'ult',t:'필살',heroId:u.id,heroName:u.name,glyph:u.glyph,attr:u.attr,uid:cardUid++};if(Combat.hand.length>=7)Combat.hand.pop();Combat.hand.unshift(ultCard);}}
+ if(c.kind==='ult'){u.ult=0;SFX.ult();} else {u.ult=Math.min(5,u.ult+1);if(u.ult>=5&&!Combat.hand.some(h=>h.heroId===u.id&&h.kind==='ult')&&!Combat.plans.some(p=>p.card.heroId===u.id&&p.card.kind==='ult')){const ultCard={...u.hero.ult,kind:'ult',t:'필살',heroId:u.id,heroName:u.name,glyph:u.glyph,attr:u.attr,uid:cardUid++};if(Combat.hand.length>=6)Combat.hand.pop();Combat.hand.unshift(ultCard);}}
  Combat.activeAction=null;Combat.activeTarget=null;Combat.turnDone[u.uid]=true;renderCombatUI();await sleep(340);
 }
 
