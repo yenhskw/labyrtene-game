@@ -1,6 +1,7 @@
 node_modules/
 dist/
 shots/
+releases/
 /.manus-webdev/preview-identity.json
 # Assets restored from assets.lock.json
 /assets/share/favicon.png
