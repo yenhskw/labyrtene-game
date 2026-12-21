@@ -2146,6 +2146,49 @@ function bindLongPressCard(el,getCard,onShortClick,slotIdx){
  el.addEventListener('pointerleave',()=>{clearLp();if(lpTriggered){lpTriggered=false;hideTip();}});
  el.addEventListener('contextmenu',ev=>{ev.preventDefault();});
 }
+let handDragTimer=null,handDragState=null;
+function cardCanMerge(a,b){return a&&b&&a.kind==='skill'&&b.kind==='skill'&&a.heroId===b.heroId&&a.n===b.n&&(a.star||1)===(b.star||1);}
+function mergeHandCards(sourceUid,targetUid){
+ const si=Combat.hand.findIndex(c=>c.uid===sourceUid),ti=Combat.hand.findIndex(c=>c.uid===targetUid);
+ if(si<0||ti<0||si===ti)return false;
+ const source=Combat.hand[si],target=Combat.hand[ti];
+ if(!cardCanMerge(source,target))return false;
+ const star=Math.min(3,(source.star||1)+1);
+ const merged={...target,star,uid:cardUid++};
+ Combat.hand.splice(Math.max(si,ti),1);Combat.hand.splice(Math.min(si,ti),1,merged);
+ SFX.ult();toast(`${merged.n} ★${star} 합성!`);
+ return true;
+}
+function bindHandCard(el,uid,onShortClick){
+ const stop=()=>{if(handDragTimer){clearTimeout(handDragTimer);handDragTimer=null;}};
+ el.addEventListener('pointerdown',ev=>{
+  if(ev.button!==undefined&&ev.button!==0&&ev.pointerType==='mouse')return;
+  if(el.classList.contains('locked')||el.classList.contains('off'))return;
+  stop();handDragState={uid,el,active:false,startX:ev.clientX,startY:ev.clientY};
+  handDragTimer=setTimeout(()=>{if(!handDragState||handDragState.uid!==uid)return;handDragState.active=true;el.classList.add('dragging');el.setPointerCapture?.(ev.pointerId);SFX.hover();},360);
+ });
+ el.addEventListener('pointermove',ev=>{
+  if(!handDragState||handDragState.uid!==uid)return;
+  if(!handDragState.active){if(Math.hypot(ev.clientX-handDragState.startX,ev.clientY-handDragState.startY)>8)stop();return;}
+  const cards=[...document.querySelectorAll('#cHand .ccard')];
+  const over=cards.find(x=>x!==el&&ev.clientX>=x.getBoundingClientRect().left&&ev.clientX<=x.getBoundingClientRect().right&&ev.clientY>=x.getBoundingClientRect().top&&ev.clientY<=x.getBoundingClientRect().bottom);
+  if(over){
+   const targetUid=+over.dataset.uid;
+   if(mergeHandCards(uid,targetUid)){handDragState=null;el.classList.remove('dragging');renderHand();return;}
+   const before=ev.clientX<over.getBoundingClientRect().left+over.getBoundingClientRect().width/2;
+   if(before)over.parentNode.insertBefore(el,over);else over.parentNode.insertBefore(el,over.nextSibling);
+   const order=[...document.querySelectorAll('#cHand .ccard')].map(x=>+x.dataset.uid),rank=new Map(order.map((v,i)=>[v,i]));
+   Combat.hand.sort((a,b)=>(rank.get(a.uid)??9999)-(rank.get(b.uid)??9999));
+  }
+ });
+ el.addEventListener('pointerup',ev=>{
+  const state=handDragState&&handDragState.uid===uid?handDragState:null;stop();handDragState=null;el.classList.remove('dragging');
+  if(state?.active){el.releasePointerCapture?.(ev.pointerId);renderHand();return;}
+  if(onShortClick)onShortClick(ev);
+ });
+ el.addEventListener('pointercancel',()=>{stop();handDragState=null;el.classList.remove('dragging');renderHand();});
+ el.addEventListener('contextmenu',ev=>ev.preventDefault());
+}
 function renderTabs(){
  const np=getShopNpc(Shop.sel);if(!np)return;
  const pool=np.id==='ordirs'?ITEMS:ITEMS.filter(i=>i.npc===np.id);
@@ -2878,6 +2921,7 @@ function renderHand(){
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
+  const star=c.star>1?`<span class="cc-star">★${c.star}</span>`:'';
   return `<div class="ccard ${attrCls} ${c.kind==='ult'?'ult':''} ${isSel?'sel':''} ${isPlan?'planned':''} ${dead?'off':''} ${locked?'locked':''} ${c._deal?'dealing':''}" data-uid="${c.uid}">
    <div class="cc-wm">${c.glyph}</div>
    <div class="cc-top">
@@ -2886,7 +2930,7 @@ function renderHand(){
    </div>
    <div class="cc-body">
     <div>
-     <div class="cc-name">${c.n}</div>
+     <div class="cc-name">${c.n} ${star}</div>
      <div class="cc-tline"><span class="tag t-${c.t} cc-type">${c.t}</span><span class="cc-div"></span></div>
     </div>
     <div class="cc-desc">${c.d}</div>
@@ -2895,10 +2939,10 @@ function renderHand(){
  }).join('');
  $$('.ccard',el).forEach(cardEl=>{
   const uid=+cardEl.dataset.uid;
-  bindLongPressCard(cardEl,()=>Combat.hand.find(x=>x.uid===uid),()=>{
+  bindHandCard(cardEl,uid,()=>{
    if(cardEl.classList.contains('off')||cardEl.classList.contains('locked')||Combat.dealAnim)return;
    selectCard(uid);
-  },null);
+  });
  });
 }
 
@@ -4239,6 +4283,7 @@ async function lungeUnit(u,dir=1,target=null,card=null,allTargets=null){
 
 async function executeAllyPlan(p){
  const c=p.card, u=Combat.allies.find(a=>a.id===c.heroId); if(!u||u.hp<=0)return;
+ const starMult=1+((c.star||1)-1)*.35;
  const hIdx=Combat.hand.findIndex(x=>x.uid===c.uid); if(hIdx>=0)Combat.hand.splice(hIdx,1); renderHand();
  let targets=[];
  if(c.tg==='all')targets=Combat.enemies.filter(e=>e.hp>0);
@@ -4254,7 +4299,7 @@ async function executeAllyPlan(p){
  await lungeUnit(u,1,targets[0]||damageTargets[0]||null,c,targets.length?targets:damageTargets);
  if(c.selfCost)u.hp=Math.max(1,u.hp-c.selfCost);
  if(c.pow||c.flat){
-  let base=c.pow?(u[c.stat||'str']*c.pow):c.flat;
+  let base=(c.pow?(u[c.stat||'str']*c.pow):c.flat)*starMult;
   if(c.aliveBonus)base+=Combat.enemies.filter(e=>e.hp>0).length*c.aliveBonus;
   if(c.crit)base*=c.crit;
   damageTargets.forEach(t=>{
@@ -4273,15 +4318,15 @@ async function executeAllyPlan(p){
  }
  if(u.id==='lucian'&&c.t==='지원')Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,4,false));
  if(c.shieldDamage){const amount=u.shd;Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,amount,true));}
- if(c.heal){SFX.heal();targets.forEach(t=>{const amount=c.healStat?u[c.healStat||'str']:c.heal;t.hp=Math.min(t.maxHp,t.hp+amount);popText(t,`+${amount}`,'#6fd48a');});}
- if(c.shd){targets.forEach(t=>{t.shd=(t.shd||0)+c.shd;popText(t,`🛡+${c.shd}`,'#7fc8ff');});}
- if(c.shdAll){Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=c.shdAll;popText(t,`🛡+${c.shdAll}`,'#7fc8ff');});}
+ if(c.heal){SFX.heal();targets.forEach(t=>{const amount=(c.healStat?u[c.healStat||'str']:c.heal)*starMult;t.hp=Math.min(t.maxHp,t.hp+amount);popText(t,`+${Math.round(amount)}`,'#6fd48a');});}
+ if(c.shd){const amount=Math.round(c.shd*starMult);targets.forEach(t=>{t.shd=(t.shd||0)+amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
+ if(c.shdAll){const amount=Math.round(c.shdAll*starMult);Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
  if(c.reflect)targets.forEach(t=>t.st.reflect=c.reflect);
  if(c.cleanse)targets.forEach(t=>{t.st.wk=0;t.st.psn=0;t.st.bld=0;t.st.venom=0;});
  if(c.spdUp)targets.forEach(t=>{t.st.spd=(t.st.spd||0)+c.spdUp;if(c.spdDur)t.st.spdTurns=Math.max(t.st.spdTurns||0,c.spdDur);popText(t,`속도 +${c.spdUp}`,'#ffe08a');});
  if(c.cnt)targets.forEach(t=>{t.st.cnt=Math.max(t.st.cnt||0,c.cnt);});
  if(c.taunt){targets.forEach(t=>{t.st.taunt=c.taunt;});}
- if(c.selfShd){u.shd+=c.selfShd;if(u.id==='rian')u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);popText(u,`🛡+${c.selfShd}`,'#7fc8ff');}
+ if(c.selfShd){const amount=Math.round(c.selfShd*starMult);u.shd+=amount;if(u.id==='rian')u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);popText(u,`🛡+${amount}`,'#7fc8ff');}
  if(u.id==='rian'&&(c.shd||c.shdAll)){u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);}
  if(u.id==='gaia'&&(c.shd||c.shdAll)){u.hp=Math.min(u.maxHp,u.hp+5);}
  if(c.supportAll)Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=c.shd||0;});
@@ -4481,7 +4526,7 @@ function startCombat(n){
  });
 
 	 Combat.enemies=(n.en||[]).map((en,i)=>{
-	  const hardHp=Math.round(en.hp*1.3),hardAtk=Math.round(en.atk*1.3);
+  const hardHp=Math.round(en.hp*1.55),hardAtk=Math.round(en.atk*1.5);
 	  const mesh=buildEnemyModel(en);
   const pos=ENEMY_POS[i]||[0,0,-3.8];
   mesh.position.set(...pos);
