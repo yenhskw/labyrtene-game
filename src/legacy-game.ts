@@ -2146,27 +2146,7 @@ function bindLongPressCard(el,getCard,onShortClick,slotIdx){
  el.addEventListener('pointerleave',()=>{clearLp();if(lpTriggered){lpTriggered=false;hideTip();}});
  el.addEventListener('contextmenu',ev=>{ev.preventDefault();});
 }
-let handDragTimer=null,handDragState=null;
 function cardCanMerge(a,b){return a&&b&&a.kind==='skill'&&b.kind==='skill'&&a.heroId===b.heroId&&a.n===b.n&&(a.star||1)===(b.star||1);}
-function animateHandReflow(before,dragged){
- const cards=[...document.querySelectorAll('#cHand .ccard')];
- cards.forEach(card=>{
-  if(card===dragged)return;
-  const old=before.get(card.dataset.uid),now=card.getBoundingClientRect();
-  if(!old)return;
-  const dx=old.left-now.left,dy=old.top-now.top;
-  if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-  card.classList.add('reflowing');
-  card.style.transition='none';
-  card.style.transform=`translate(${dx}px,${dy}px)`;
- });
- requestAnimationFrame(()=>cards.forEach(card=>{
-  if(card===dragged||!card.classList.contains('reflowing'))return;
-  void card.offsetWidth;
-  card.style.transition='';card.style.transform='';
-  setTimeout(()=>card.classList.remove('reflowing'),240);
- }));
-}
 function mergeHandCards(sourceUid,targetUid){
  const si=Combat.hand.findIndex(c=>c.uid===sourceUid),ti=Combat.hand.findIndex(c=>c.uid===targetUid);
  if(si<0||ti<0||si===ti)return false;
@@ -2191,40 +2171,7 @@ function autoMergeHand(){
  return merged;
 }
 function bindHandCard(el,uid,onShortClick){
- let moveGlobal=null,upGlobal=null;
- const stop=()=>{if(handDragTimer){clearTimeout(handDragTimer);handDragTimer=null;}if(moveGlobal){document.removeEventListener('pointermove',moveGlobal);moveGlobal=null;}if(upGlobal){document.removeEventListener('pointerup',upGlobal);upGlobal=null;}};
- el.addEventListener('pointerdown',ev=>{
-  if(ev.button!==undefined&&ev.button!==0&&ev.pointerType==='mouse')return;
-  if(el.classList.contains('locked')||el.classList.contains('off'))return;
-  stop();handDragState={uid,el,active:false,startX:ev.clientX,startY:ev.clientY};
-  handDragTimer=setTimeout(()=>{
-   if(!handDragState||handDragState.uid!==uid)return;
-   handDragState.active=true;el.classList.add('dragging');SFX.hover();
-  },300);
-  moveGlobal=ev2=>{
-   if(!handDragState||handDragState.uid!==uid)return;
-   if(!handDragState.active){if(Math.hypot(ev2.clientX-handDragState.startX,ev2.clientY-handDragState.startY)>8)stop();return;}
-   const dx=ev2.clientX-handDragState.startX;el.style.transform=`translateX(${dx}px) translateY(-12px) scale(1.06)`;
-   const over=document.elementFromPoint(ev2.clientX,ev2.clientY)?.closest?.('#cHand .ccard');
-   if(!over||over===el)return;
-   const targetUid=+over.dataset.uid;
-   if(mergeHandCards(uid,targetUid)){stop();handDragState=null;el.style.transform='';renderHand();return;}
-   const beforeRects=new Map([...document.querySelectorAll('#cHand .ccard')].map(card=>[card.dataset.uid,card.getBoundingClientRect()]));
-   const r=over.getBoundingClientRect(),before=ev2.clientX<r.left+r.width/2;
-   if(before)over.parentNode.insertBefore(el,over);else over.parentNode.insertBefore(el,over.nextSibling);
-   const order=[...document.querySelectorAll('#cHand .ccard')].map(x=>+x.dataset.uid),rank=new Map(order.map((v,i)=>[v,i]));
-   Combat.hand.sort((a,b)=>(rank.get(a.uid)??9999)-(rank.get(b.uid)??9999));
-   animateHandReflow(beforeRects,el);
-  };
-  upGlobal=ev2=>{
-   const state=handDragState&&handDragState.uid===uid?handDragState:null;stop();handDragState=null;el.classList.remove('dragging');el.style.transform='';
-   if(state?.active){renderHand();return;}
-   if(onShortClick)onShortClick(ev2);
-  };
-  document.addEventListener('pointermove',moveGlobal);document.addEventListener('pointerup',upGlobal);
- });
- el.addEventListener('pointercancel',()=>{stop();handDragState=null;el.classList.remove('dragging');el.style.transform='';renderHand();});
- el.addEventListener('contextmenu',ev=>ev.preventDefault());
+ bindLongPressCard(el,()=>Combat.hand.find(c=>c.uid===uid),onShortClick);
 }
 function renderTabs(){
  const np=getShopNpc(Shop.sel);if(!np)return;
