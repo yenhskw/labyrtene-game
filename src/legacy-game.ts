@@ -2148,6 +2148,25 @@ function bindLongPressCard(el,getCard,onShortClick,slotIdx){
 }
 let handDragTimer=null,handDragState=null;
 function cardCanMerge(a,b){return a&&b&&a.kind==='skill'&&b.kind==='skill'&&a.heroId===b.heroId&&a.n===b.n&&(a.star||1)===(b.star||1);}
+function animateHandReflow(before,dragged){
+ const cards=[...document.querySelectorAll('#cHand .ccard')];
+ cards.forEach(card=>{
+  if(card===dragged)return;
+  const old=before.get(card.dataset.uid),now=card.getBoundingClientRect();
+  if(!old)return;
+  const dx=old.left-now.left,dy=old.top-now.top;
+  if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+  card.classList.add('reflowing');
+  card.style.transition='none';
+  card.style.transform=`translate(${dx}px,${dy}px)`;
+ });
+ requestAnimationFrame(()=>cards.forEach(card=>{
+  if(card===dragged||!card.classList.contains('reflowing'))return;
+  void card.offsetWidth;
+  card.style.transition='';card.style.transform='';
+  setTimeout(()=>card.classList.remove('reflowing'),240);
+ }));
+}
 function mergeHandCards(sourceUid,targetUid){
  const si=Combat.hand.findIndex(c=>c.uid===sourceUid),ti=Combat.hand.findIndex(c=>c.uid===targetUid);
  if(si<0||ti<0||si===ti)return false;
@@ -2179,10 +2198,12 @@ function bindHandCard(el,uid,onShortClick){
    if(!over||over===el)return;
    const targetUid=+over.dataset.uid;
    if(mergeHandCards(uid,targetUid)){stop();handDragState=null;el.style.transform='';renderHand();return;}
+   const beforeRects=new Map([...document.querySelectorAll('#cHand .ccard')].map(card=>[card.dataset.uid,card.getBoundingClientRect()]));
    const r=over.getBoundingClientRect(),before=ev2.clientX<r.left+r.width/2;
    if(before)over.parentNode.insertBefore(el,over);else over.parentNode.insertBefore(el,over.nextSibling);
    const order=[...document.querySelectorAll('#cHand .ccard')].map(x=>+x.dataset.uid),rank=new Map(order.map((v,i)=>[v,i]));
    Combat.hand.sort((a,b)=>(rank.get(a.uid)??9999)-(rank.get(b.uid)??9999));
+   animateHandReflow(beforeRects,el);
   };
   upGlobal=ev2=>{
    const state=handDragState&&handDragState.uid===uid?handDragState:null;stop();handDragState=null;el.classList.remove('dragging');el.style.transform='';
