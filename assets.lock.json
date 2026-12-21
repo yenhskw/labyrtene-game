@@ -1,6 +1,26 @@
 {
   "version": 2,
-  "groups": {},
+  "groups": {
+    "share": {
+      "name": "Share",
+      "order": 10
+    }
+  },
   "bundles": {},
-  "assets": {}
+  "assets": {
+    "assets/share/favicon.png": {
+      "path": "/manus-storage/public/game/sha256/5d8294719aa2ddbff4ae23042822c97fae83808d544d03b0656d4ff7e749ab47.png",
+      "sha256": "sha256:5d8294719aa2ddbff4ae23042822c97fae83808d544d03b0656d4ff7e749ab47",
+      "size": 8499,
+      "assetType": "image",
+      "groupId": "share"
+    },
+    "assets/share/og.png": {
+      "path": "/manus-storage/public/game/sha256/88fa23f684b6478027afaec58a1f4155fffc3351ca3caca91b4e1634fe863b2d.png",
+      "sha256": "sha256:88fa23f684b6478027afaec58a1f4155fffc3351ca3caca91b4e1634fe863b2d",
+      "size": 709858,
+      "assetType": "image",
+      "groupId": "share"
+    }
+  }
 }
