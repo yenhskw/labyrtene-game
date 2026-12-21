@@ -2153,7 +2153,7 @@ function mergeHandCards(sourceUid,targetUid){
  const source=Combat.hand[si],target=Combat.hand[ti];
  if(!cardCanMerge(source,target))return false;
  const star=Math.min(3,(source.star||1)+1);
- const merged={...target,star,uid:cardUid++};
+ const merged={...target,star,uid:cardUid++,_fusion:true};
  Combat.hand.splice(Math.max(si,ti),1);Combat.hand.splice(Math.min(si,ti),1,merged);
  SFX.ult();toast(`${merged.n} ★${star} 합성!`);
  return true;
@@ -2923,8 +2923,9 @@ function renderHand(){
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
-  const star=c.star>1?`<span class="cc-star">★${c.star}</span>`:'';
-  return `<div class="ccard ${attrCls} ${c.kind==='ult'?'ult':''} ${isSel?'sel':''} ${isPlan?'planned':''} ${dead?'off':''} ${locked?'locked':''} ${c._deal?'dealing':''}" data-uid="${c.uid}">
+ const star=c.star>1?`<span class="cc-star">★${c.star}</span>`:'';
+  const starLevel=Math.min(3,c.star||1);
+  return `<div class="ccard star-${starLevel} ${attrCls} ${c.kind==='ult'?'ult':''} ${isSel?'sel':''} ${isPlan?'planned':''} ${dead?'off':''} ${locked?'locked':''} ${c._deal?'dealing':''} ${c._fusion?'fusion-in':''}" data-uid="${c.uid}">
    <div class="cc-wm">${c.glyph}</div>
    <div class="cc-top">
     <span class="cc-hero"><span class="cc-gl">${c.glyph}</span><span class="cc-hnm">${c.heroName}</span></span>
@@ -2943,8 +2944,12 @@ function renderHand(){
   const uid=+cardEl.dataset.uid;
   bindHandCard(cardEl,uid,()=>{
    if(cardEl.classList.contains('off')||cardEl.classList.contains('locked')||Combat.dealAnim)return;
-   selectCard(uid);
-  });
+  selectCard(uid);
+ });
+ });
+ $$('.ccard.fusion-in',el).forEach(cardEl=>{
+  const uid=+cardEl.dataset.uid;
+  setTimeout(()=>{cardEl.classList.remove('fusion-in');const card=Combat.hand.find(c=>c.uid===uid);if(card)delete card._fusion;},760);
  });
 }
 
