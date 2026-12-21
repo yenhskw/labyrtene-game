@@ -3057,6 +3057,7 @@ function renderCombatUI(){
 
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
+ $('#cHandWrap')?.classList.remove('turn-away');
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
@@ -4436,6 +4437,7 @@ async function resolveTurn(){
  if(Combat.busy||Combat.phase!=='PLAYER')return;
  Combat.busy=true;
  Combat.phase='EXEC';
+ $('#cHandWrap')?.classList.add('turn-away');
  Combat.sel=null;
  renderCombatUI();
  showCBanner('속도순 행동 개시');
