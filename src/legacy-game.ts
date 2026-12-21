@@ -2885,7 +2885,7 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
  const ownerAlreadyPlanned=card.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===card.heroId&&p.card.kind==='skill');
  if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 스킬을 사용했습니다`);return;}
- if(Combat.plans.length>=3){SFX.err();toast('턴당 최대 3장까지 예약할 수 있습니다');return;}
+ if(Combat.plans.length>=skillPlanLimit()){SFX.err();toast('이번 턴에는 더 사용할 수 있는 예약 슬롯이 없습니다');return;}
  if(card.kind==='skill'&&!canPlanSkillCard(card)){SFX.err();toast(skillLimitMessage(card));return;}
  if(card.tg==='all'||card.tg==='allies'){
   const slotIdx=Combat.plans.length;
@@ -2924,6 +2924,7 @@ function pickTarget(u){
  if(c.tg==='ally'&&u.side!=='ally'){SFX.err();toast('아군 대상을 선택하십시오');return;}
  if(c.kind==='skill'&&Combat.plans.some(p=>p.card.heroId===c.heroId&&p.card.kind==='skill')){Combat.sel=null;SFX.err();toast('이 캐릭터는 이번 턴에 이미 스킬을 사용했습니다');renderCombatUI();return;}
  if(c.kind==='skill'&&!canPlanSkillCard(c)){Combat.sel=null;SFX.err();toast(skillLimitMessage(c));renderCombatUI();return;}
+  if(Combat.plans.length>=skillPlanLimit()){Combat.sel=null;SFX.err();toast('이번 턴에는 더 사용할 수 있는 예약 슬롯이 없습니다');renderCombatUI();return;}
   const slotIdx=Combat.plans.length;Combat.plans.push({card:c,target:u,targetUid:u.uid});
   Combat.sel=null;
   SFX.pick();
@@ -2944,8 +2945,10 @@ function renderTurnOrder(){
 function renderPlanSlots(){
  const el=$('#cPlanSlots');
  if(!el)return;
+ const slotLimit=skillPlanLimit();
  el.innerHTML=[0,1,2].map(i=>{
   const p=Combat.plans[i];
+  if(!p&&i>=slotLimit)return `<div class="pslot locked"><div class="ps-lock">🔒</div><div style="font-size:10px">사용 불가</div></div>`;
   if(!p)return `<div class="pslot"><div class="ps-crest">${i+1}</div><div style="font-size:10px">예약 슬롯</div></div>`;
   const c=p.card;
   return `<div class="pslot filled" data-slot="${i}"><div style="font-size:10px;color:#bfae8a">${c.heroName}</div><div style="font-size:24px">${c.glyph}</div><div style="font-weight:800;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${c.n}</div></div>`;
