@@ -2175,9 +2175,20 @@ function mergeHandCards(sourceUid,targetUid){
  const star=Math.min(3,(source.star||1)+1);
  const merged={...target,star,uid:cardUid++};
  Combat.hand.splice(Math.max(si,ti),1);Combat.hand.splice(Math.min(si,ti),1,merged);
- Combat.fusionLocked[source.heroId]=true;
  SFX.ult();toast(`${merged.n} ★${star} 합성!`);
  return true;
+}
+function autoMergeHand(){
+ let merged=false;
+ while(true){
+  let pair=null;
+  for(let i=0;i<Combat.hand.length&&!pair;i++)for(let j=i+1;j<Combat.hand.length;j++){
+   if(cardCanMerge(Combat.hand[i],Combat.hand[j])){pair=[Combat.hand[i].uid,Combat.hand[j].uid];break;}
+  }
+  if(!pair||!mergeHandCards(pair[0],pair[1]))break;
+  merged=true;
+ }
+ return merged;
 }
 function bindHandCard(el,uid,onShortClick){
  let moveGlobal=null,upGlobal=null;
@@ -2582,7 +2593,7 @@ function runResult(kind){
 function defeat(){runResult('defeat');}
 
 /* ============ COMBAT (3D 전투 로직 & UI) ============ */
-const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false,fusionLocked:{}};
+const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false};
 let cardUid=1,cArrowMeshes=[];
 const hasPassive=id=>Game.inv.some(e=>e.id===id);
 const effSpd=u=>Math.max(1,(u.spd||5)+(u.st.spd||0));
@@ -2658,6 +2669,7 @@ async function dealCardsAnim(cards,clearFirst=false){
   if(Game.state!=='COMBAT')break;
   const c={...cards[i],_deal:true};
   Combat.hand.push(c);
+  autoMergeHand();
   SFX.tick();
   renderHand();
   setTimeout(()=>{delete c._deal;},460);
@@ -2846,7 +2858,21 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  return dmg;
 }
 
-function selectCard(uid){
+ function skillPlanLimit(nextCard){
+  const stars=Combat.plans.filter(p=>p.card.kind==='skill').map(p=>p.card.star||1);
+  if(nextCard)stars.push(nextCard.star||1);
+  if(stars.includes(3))return 1;
+  if(stars.includes(2))return 2;
+  return 3;
+ }
+ function canPlanSkillCard(card){
+  const count=Combat.plans.filter(p=>p.card.kind==='skill').length;
+  return count<skillPlanLimit(card);
+ }
+ function skillLimitMessage(card){
+  return (card.star||1)>=3?'3성 스킬 카드는 이번 턴에 1장만 사용할 수 있습니다': '2성 스킬 카드가 포함된 턴에는 스킬 카드를 2장까지 사용할 수 있습니다';
+ }
+ function selectCard(uid){
  if(Combat.busy||Combat.phase!=='PLAYER')return;
  const existingIdx=Combat.plans.findIndex(p=>p.card.uid===uid);
  if(existingIdx>=0){
@@ -2860,10 +2886,8 @@ function selectCard(uid){
  if(!card)return;
  const owner=Combat.allies.find(a=>a.id===card.heroId);
  if(!owner||owner.hp<=0){SFX.err();toast('행동할 수 없는 영웅입니다');return;}
- if(Combat.fusionLocked[card.heroId]){SFX.err();toast(`${owner.name}은(는) 카드를 합성하여 이번 턴에는 행동할 수 없습니다`);return;}
- const ownerAlreadyPlanned=Combat.plans.some(p=>p.card.heroId===card.heroId);
- if(ownerAlreadyPlanned){SFX.err();toast(`${owner.name}은(는) 이번 턴에 이미 카드를 사용했습니다`);return;}
  if(Combat.plans.length>=3){SFX.err();toast('턴당 최대 3장까지 예약할 수 있습니다');return;}
+ if(card.kind==='skill'&&!canPlanSkillCard(card)){SFX.err();toast(skillLimitMessage(card));return;}
  if(card.tg==='all'||card.tg==='allies'){
   const slotIdx=Combat.plans.length;
   Combat.plans.push({card,target:null});
@@ -2899,6 +2923,7 @@ function pickTarget(u){
  const c=Combat.sel;
  if(c.tg==='enemy'&&u.side!=='enemy'){SFX.err();toast('적 대상을 선택하십시오');return;}
  if(c.tg==='ally'&&u.side!=='ally'){SFX.err();toast('아군 대상을 선택하십시오');return;}
+ if(c.kind==='skill'&&!canPlanSkillCard(c)){Combat.sel=null;SFX.err();toast(skillLimitMessage(c));renderCombatUI();return;}
   const slotIdx=Combat.plans.length;Combat.plans.push({card:c,target:u,targetUid:u.uid});
   Combat.sel=null;
   SFX.pick();
@@ -2944,7 +2969,7 @@ function renderHand(){
  el.innerHTML=Combat.hand.filter(c=>!plannedUids.has(c.uid)).map(c=>{
   const owner=Combat.allies.find(a=>a.id===c.heroId);
   const dead=!owner||owner.hp<=0;
-  const locked=Combat.plans.some(p=>p.card.heroId===c.heroId)||!!Combat.fusionLocked[c.heroId];
+  const locked=false;
   const isSel=Combat.sel&&Combat.sel.uid===c.uid;
   const isPlan=plannedUids.has(c.uid);
   const attrCls=c.attr?`attr-${c.attr}`:'';
@@ -3077,7 +3102,6 @@ function renderCombatUI(){
 
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
- Combat.fusionLocked={};
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
