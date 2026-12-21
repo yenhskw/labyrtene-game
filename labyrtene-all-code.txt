@@ -6548,7 +6548,7 @@ const HEROES=[
   passive:{n:'성녀의 가호',d:'매 턴 시작 시 체력이 가장 낮은 아군을 잃은 체력의 15%만큼 회복합니다.'},
   skills:[
    {n:'치유의 빛',c:1,t:'치유',tg:'ally',healStat:'str',d:'아군 1명을 자신의 힘만큼 회복.'},
-   {n:'수호의 성역',c:1,t:'보호막',tg:'allies',shd:0,reflect:.4,d:'모든 아군에게 빛의 방패를 부여합니다. 받은 피해의 40%를 반사.'}
+   {n:'수호의 성역',c:1,t:'보호막',tg:'allies',shd:0,reflect:.4,lightShield:true,d:'모든 아군에게 빛의 방패를 부여합니다. 받은 피해의 40%를 반사.'}
   ],
   ult:{n:'신의 축복',tg:'allies',heal:20,shd:10,cleanse:true,d:'모든 아군의 디버프를 해제하고 체력 20 회복, 보호막 10 부여.'},
   look:{armor:0xdcd6c4,trim:0xe8c15a,cloth:0xefe8d8,cape:0xe4dcc4,head:'hair',hair:0xe8d27a,longHair:1,halo:1,eye:0xa6ffb0,weapon:'staff'},
@@ -10106,11 +10106,14 @@ async function lungeUnit(u,dir=1,target=null,card=null,allTargets=null){
      });
      fxSparks(centerPos,0xfff2b2,22,{y:3.6,speed:1.6,grav:2.2,dur:.98,size:.14,shape:'feather',upBias:.3,spread:2.2,col2:0x98ffb8});
      await sleep(160);
-    }else if(card&&card.n==='수호 성역'){
-     triggerSkillFlash(tPos,0xffdf80,4.8,.36);
-     fxShieldDome(tPos,0xffdf80,0x98ffb8,1.18,.82);
-     fxMagicCircle(tPos,0xffe28a,1.25,.72,1,0x80ffa8);
-     fxSparks(tPos,0xffe696,12,{y:.8,speed:1.8,dur:.68,size:.09,spiral:true,spread:.85,col2:0x98ffb8});
+    }else if(card&&(card.n==='수호의 성역'||card.n==='수호 성역'||card.n==='수호의 영역')){
+     triggerSkillFlash(centerPos,0xffdf80,5.8,.42);
+     tList.forEach(t=>{
+      const p=t.mesh.position;
+      fxShieldDome(p,0xffdf80,0xffffff,1.18,.92);
+      fxMagicCircle(p,0xffe28a,1.25,.82,1,0xffffff);
+      fxSparks(p,0xffffff,22,{y:.2,speed:1.25,grav:.35,dur:1.08,size:.085,spiral:true,rise:true,spread:.72,col2:0xeaf4ff});
+     });
      await sleep(110);
     }else{
      triggerSkillFlash(tPos,0x86ffb0,5.0,.36);
@@ -10463,6 +10466,8 @@ async function executeAllyPlan(p){
   if(target&&target.side===(c.tg==='enemy'?'enemy':'ally'))targets=[target];
   else if(c.tg==='enemy'){const es=Combat.enemies.filter(e=>e.hp>0);if(es.length)targets=[es[ri(0,es.length-1)]];}
  }
+ // 빛의 방패는 선택 대상이 아니라 항상 살아 있는 모든 아군에게 부여한다.
+ if(c.lightShield)targets=Combat.allies.filter(a=>a.hp>0);
  const damageTargets=c.supportAll?Combat.enemies.filter(e=>e.hp>0):targets;
  Combat.activeAction={u,t:targets[0]||damageTargets[0]||null,c}; Combat.activeTarget=targets[0]||damageTargets[0]||null; renderUnitBadges();
  logC(`⚔ <b>${u.name}</b>: [${c.n}] 사용`);
@@ -10492,6 +10497,7 @@ async function executeAllyPlan(p){
  if(c.shd){const amount=Math.round(c.shd*starMult);targets.forEach(t=>{t.shd=(t.shd||0)+amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
  if(c.shdAll){const amount=Math.round(c.shdAll*starMult);Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
  if(c.reflect)targets.forEach(t=>t.st.reflect=c.reflect);
+ if(c.lightShield)targets.forEach(t=>{t.st.lightShield=true;});
  if(c.cleanse)targets.forEach(t=>{t.st.wk=0;t.st.psn=0;t.st.bld=0;t.st.venom=0;});
  if(c.spdUp)targets.forEach(t=>{t.st.spd=(t.st.spd||0)+c.spdUp;if(c.spdDur)t.st.spdTurns=Math.max(t.st.spdTurns||0,c.spdDur);popText(t,`속도 +${c.spdUp}`,'#ffe08a');});
  if(c.cnt)targets.forEach(t=>{t.st.cnt=Math.max(t.st.cnt||0,c.cnt);});
