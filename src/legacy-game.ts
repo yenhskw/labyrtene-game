@@ -477,21 +477,21 @@ const ORDIRS_NPC={id:'ordirs',name:'떠돌이 상인',who:'오르디르스',sub:
  buy:['껄껄, 안목이 아주 훌륭하구먼! 잘 쓰게나.','좋은 거래였네! 살아 돌아오면 또 보자고.'],
  poor:'허허, 주머니가 가볍구먼. 골드를 좀 더 모아오게나.',full:'짐보따리가 꽉 찼네그려. 먼저 자리를 비우고 오게.'};
 const ITEMS=[
- {id:'sigil',npc:'crimson',cat:'패시브',name:'피에 젖은 인장',icon:'🩸',price:12,desc:'파티 전원의 치명타 확률 +10%.'},
- {id:'warhorn',npc:'crimson',cat:'액티브',name:'분노의 뿔피리',icon:'📯',price:22,desc:'전투당 1회 사용: 이번 턴 아군 전체 피해 +30%.'},
- {id:'whet',npc:'crimson',cat:'재사용',name:'처형인의 숫돌',icon:'🪨',price:26,desc:'재사용 대기 2턴: 아군 1명의 다음 공격 피해 +6.'},
- {id:'molotov',npc:'crimson',cat:'1회용',name:'유황 화염병',icon:'🔥',price:9,desc:'적 전체에게 8 피해.'},
- {id:'drum',npc:'crimson',cat:'패시브',name:'전쟁 북',icon:'🥁',price:18,desc:'공격 스킬로 주는 피해 +10%.'},
- {id:'charm',npc:'jade',cat:'패시브',name:'비취 부적',icon:'🧿',price:12,desc:'전투 시작 시 아군 전체에게 보호막 4.'},
- {id:'flask',npc:'jade',cat:'재사용',name:'생명의 샘물병',icon:'🍶',price:24,desc:'재사용 대기 3턴: 아군 1명을 10 회복.'},
- {id:'potion',npc:'jade',cat:'1회용',name:'치유 물약',icon:'🧪',price:8,desc:'아군 1명을 25 회복.'},
- {id:'thorn',npc:'jade',cat:'패시브',name:'가시 갑주 파편',icon:'🌿',price:18,desc:'보호막 보유 중 받는 피해 -10%, 공격받으면 2 반격.'},
- {id:'bell',npc:'jade',cat:'액티브',name:'정화의 종',icon:'🔔',price:20,desc:'전투당 1회 사용: 파티 전원의 약화·중독 해제 + 5 회복.'},
- {id:'feather',npc:'azure',cat:'패시브',name:'질풍의 깃털',icon:'🪶',price:14,desc:'아군 전체 속력(SPD) +1.'},
- {id:'hourglass',npc:'azure',cat:'액티브',name:'시간의 모래시계',icon:'⏳',price:28,desc:'전투당 1회 사용: 핸드 카드 3장 즉시 보충.'},
- {id:'orb',npc:'azure',cat:'재사용',name:'예언가의 구슬',icon:'🔮',price:22,desc:'재사용 대기 2턴: 핸드 1장을 버리고 새 카드 2장 보충.'},
- {id:'scroll',npc:'azure',cat:'1회용',name:'번개 두루마리',icon:'📜',price:11,desc:'적 1명에게 14 피해, 가장 빠른 적의 속력 -3.'},
- {id:'rune',npc:'azure',cat:'패시브',name:'별빛 룬석',icon:'💠',price:25,desc:'전투 시작 시 아군 필살기 게이지 +1.'}
+ {id:'sigil',npc:'crimson',cat:'패시브',name:'피에 젖은 인장',icon:'🩸',price:24,desc:'파티 전원의 치명타 확률 +10%.'},
+ {id:'warhorn',npc:'crimson',cat:'액티브',name:'분노의 뿔피리',icon:'📯',price:40,desc:'전투당 1회 사용: 이번 턴 아군 전체 피해 +30%.'},
+ {id:'whet',npc:'crimson',cat:'재사용',name:'처형인의 숫돌',icon:'🪨',price:48,desc:'재사용 대기 2턴: 아군 1명의 다음 공격 피해 +6.'},
+ {id:'molotov',npc:'crimson',cat:'1회용',name:'유황 화염병',icon:'🔥',price:18,desc:'적 전체에게 8 피해.'},
+ {id:'drum',npc:'crimson',cat:'패시브',name:'전쟁 북',icon:'🥁',price:36,desc:'공격 스킬로 주는 피해 +10%.'},
+ {id:'charm',npc:'jade',cat:'패시브',name:'비취 부적',icon:'🧿',price:24,desc:'전투 시작 시 아군 전체에게 보호막 4.'},
+ {id:'flask',npc:'jade',cat:'재사용',name:'생명의 샘물병',icon:'🍶',price:44,desc:'재사용 대기 3턴: 아군 1명을 10 회복.'},
+ {id:'potion',npc:'jade',cat:'1회용',name:'치유 물약',icon:'🧪',price:16,desc:'아군 1명을 25 회복.'},
+ {id:'thorn',npc:'jade',cat:'패시브',name:'가시 갑주 파편',icon:'🌿',price:36,desc:'보호막 보유 중 받는 피해 -10%, 공격받으면 2 반격.'},
+ {id:'bell',npc:'jade',cat:'액티브',name:'정화의 종',icon:'🔔',price:40,desc:'전투당 1회 사용: 파티 전원의 약화·중독 해제 + 5 회복.'},
+ {id:'feather',npc:'azure',cat:'패시브',name:'질풍의 깃털',icon:'🪶',price:28,desc:'아군 전체 속력(SPD) +1.'},
+ {id:'hourglass',npc:'azure',cat:'액티브',name:'시간의 모래시계',icon:'⏳',price:52,desc:'전투당 1회 사용: 핸드 카드 3장 즉시 보충.'},
+ {id:'orb',npc:'azure',cat:'재사용',name:'예언가의 구슬',icon:'🔮',price:40,desc:'재사용 대기 2턴: 핸드 1장을 버리고 새 카드 2장 보충.'},
+ {id:'scroll',npc:'azure',cat:'1회용',name:'번개 두루마리',icon:'📜',price:22,desc:'적 1명에게 14 피해, 가장 빠른 적의 속력 -3.'},
+ {id:'rune',npc:'azure',cat:'패시브',name:'별빛 룬석',icon:'💠',price:48,desc:'전투 시작 시 아군 필살기 게이지 +1.'}
 ];
 const itemById=id=>ITEMS.find(i=>i.id===id);
 
