@@ -6505,7 +6505,7 @@ const SFX={ctx:null,master:null,on:true,vol:1,
  coin(){this.tone(1180,.08,'square',.09);this.tone(1580,.16,'square',.09,0,.07)},
  pick(){this.tone(392,.12,'triangle',.15);this.tone(523,.12,'triangle',.15,0,.08);this.tone(659,.2,'triangle',.15,0,.16)},
  drop(){this.tone(330,.12,'triangle',.12,-150);this.tone(220,.16,'triangle',.12,-80,.08)},
- err(){this.tone(110,.25,'sawtooth',.14,-40)},
+ err(){this.tone(110,.25,'sawtooth',.14,-40)},lock(){this.tone(180,.12,'square',.1,-70);this.tone(95,.2,'triangle',.08,-20,.06)},
  hit(){this.tone(155,.16,'sawtooth',.15,-95)},
  heal(){this.tone(523,.11,'triangle',.13);this.tone(659,.13,'triangle',.13,0,.07);this.tone(784,.18,'triangle',.13,0,.14)},
  ult(){this.tone(220,.26,'sawtooth',.15,440);this.tone(660,.3,'triangle',.15,220,.12)},
@@ -8702,7 +8702,7 @@ function defeat(){runResult('defeat');}
 
 /* ============ COMBAT (3D 전투 로직 & UI) ============ */
 const Combat={node:null,turn:1,phase:'PLAYER',allies:[],enemies:[],hand:[],plans:[],sel:null,items:[],buffs:{dmgMult:1,bonusAtk:0},turnDone:{},busy:false,activeTarget:null,activeAction:null,dealAnim:false};
-let cardUid=1,cArrowMeshes=[];
+ let cardUid=1,cArrowMeshes=[],lastPlanSlotLimit=3;
 const hasPassive=id=>Game.inv.some(e=>e.id===id);
 const effSpd=u=>Math.max(1,(u.spd||5)+(u.st.spd||0));
 const attrMult=(a,d)=>{
@@ -9054,6 +9054,8 @@ function renderPlanSlots(){
  const el=$('#cPlanSlots');
  if(!el)return;
  const slotLimit=skillPlanLimit();
+ if(slotLimit<lastPlanSlotLimit)SFX.lock();
+ lastPlanSlotLimit=slotLimit;
  el.innerHTML=[0,1,2].map(i=>{
   const p=Combat.plans[i];
   if(!p&&i>=slotLimit)return `<div class="pslot locked"><div class="ps-lock">🔒</div><div style="font-size:10px">사용 불가</div></div>`;
@@ -9222,6 +9224,7 @@ function renderCombatUI(){
 async function startPlayerTurn(isFirst=false){
  Combat.phase='PLAYER';
  setCombatLowerUiAway(false);
+ lastPlanSlotLimit=3;
  Combat.turnDone={};
  Combat.plans=[];
  Combat.sel=null;
