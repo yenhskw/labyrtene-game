@@ -8922,7 +8922,14 @@ function dealDamage(src,dst,raw,ignoreDef=false,rawFinal=false){
    if(src.id==='valen'){
     const missing=1-src.hp/src.maxHp; dmg*=Math.max(1.1,Math.min(4,1.1+missing*2.9));
    }
-   if(src.id==='elara')dmg*=1+(src.ult||0)*.15;
+   if(src.id==='elara'){
+    const gauge=Math.max(0,Math.min(5,Number(src.ult)||0));
+    if(gauge>0){
+     const bonus=gauge*.15;
+     dmg*=1+bonus;
+     popText(src,`마력 순환 +${Math.round(bonus*100)}%`,'#d8a8ff');
+    }
+   }
    if(src.st?.atkMult)dmg*=src.st.atkMult;
    if(src.st?.wk>0)dmg*=.75;
    if(src.id==='morgan'&&((dst.st?.bld||0)>0||(dst.st?.psn||0)>0||(dst.st?.venom||0)>0)){
@@ -9230,7 +9237,11 @@ async function startPlayerTurn(isFirst=false){
  Combat.buffs={dmgMult:1,bonusAtk:0};
  Combat.allies.forEach(a=>{
   a.firstCardUsed=false;
-  if(a.hp>0&&a.id==='elara')a.ult=Math.min(5,a.ult+1);
+  if(a.hp>0&&a.id==='elara'){
+   const before=a.ult||0;
+   a.ult=Math.min(5,before+1);
+   if(a.ult>before)popText(a,`마력 순환 ${a.ult}/5`,'#d8a8ff');
+  }
  });
  if(!isFirst){
   Combat.items.forEach(it=>{if(it.cd>0)it.cd--;});
