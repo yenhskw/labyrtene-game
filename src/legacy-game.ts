@@ -16,7 +16,7 @@ const UI_TRANSLATIONS=[
  ['LABYRINTH SANCTUM · 미로 심층 성소','LABYRINTH SANCTUM'],
  // 타이틀 · 도움말 · 설정
  ['새 원정 시작','Start New Expedition'],['조작 · 규칙 안내','Controls & Rules'],['ENTER 키로 시작','Press ENTER to Start'],
- ['3대 속성','3 Attributes'],['근력(STR) ▶ 체력(VIT) ▶ 속력(AGI) ▶ 근력 (상성 우위 1.35×)','Strength (STR) ▶ Vitality (VIT) ▶ Agility (AGI) ▶ Strength (1.35× Advantage)'],
+ ['3대 속성','3 Attributes'],['공격력 ▶ 체력 ▶ 속도 ▶ 공격력 (상성 우위 1.35×)','Attack ▶ Vitality ▶ Speed ▶ Attack (1.35× Advantage)'],
  ['영웅 9인 중 속성별 1명씩 합류 · 고용은 원정당 1회 · 카드 클릭/방향키=영웅 정보 보기','1 of 3 heroes per attribute joins · Recruit once per run · Click card / Arrow keys = Hero details'],
  ['시작 골드 60G · 수호자 클릭(또는 1·2·3키) · 소지품 더블클릭=반값 판매','Start with 60G · Click a Guardian (or keys 1·2·3) · Double-click inventory = Sell for half'],
  ['1막·2막·3막, 각 막 40노드 · 빛나는 노드를 눌러 이동','Acts 1–3, 40 nodes per act · Click a glowing node to move'],
@@ -30,7 +30,7 @@ const UI_TRANSLATIONS=[
  ['닫기','Close'],['드래그로 회전 · 방향키로 영웅 확인','Drag to rotate · Use the arrow keys to inspect heroes'],['미로로 진입','Enter the Labyrinth'],
  ['미공개','Undisclosed'],['고용 완료','Recruitment Complete'],['모집 중…','Recruiting…'],['원정대가 결성되었습니다!','The expedition has been formed!'],
  ['편성된 영웅이 없습니다','No heroes recruited'],['충전 게이지','Charge Gauge'],['합류','Joined'],
- ['STR 근력','STR'],['VIT 체력','VIT'],['AGI 속력','AGI'],['군주','BOSS'],
+ ['STR 공격력','공격력'],['VIT 체력','체력'],['AGI 속도','속도'],['군주','BOSS'],
  // 영웅 9인 이름 · 칭호 · 역할 · 패시브 · 스킬 · 필살기
  ['대검의 처형자','Greatsword Executioner'],['단일 처형 딜러','Single-Target Executioner'],['처형자의 눈','Executioner\'s Eye'],
  ['체력 30% 이하의 적에게 주는 피해 +50%.','+50% damage against enemies at 30% HP or below.'],
@@ -224,7 +224,7 @@ const UI_TRANSLATIONS=[
  ['전투','Battle'],['보물','Treasure'],['휴식','Rest'],['사건','Event'],['상점','Shop'],['보스','Boss'],
  ['공격','Attack'],['치유','Heal'],['보호막','Shield'],['지원','Support'],['약화','Debuff'],
  ['패시브','Passive'],['필살기','Ultimate'],['필살','ULT'],['액티브','Active'],['재사용','Reusable'],['1회용','One-time'],
- ['근력','STR'],['체력','VIT'],['속력','AGI']
+ ['공격력','Attack'],['체력','HP'],['속도','Speed']
 ];
 const UI_TRANSLATIONS_SORTED=UI_TRANSLATIONS.slice().sort((a,b)=>b[0].length-a[0].length);
 const UI_EXACT_MAP=new Map(UI_TRANSLATIONS);
@@ -363,87 +363,87 @@ function syncTitleBgm(active){
 addEventListener('pointerdown',()=>{SFX.init();SFX.ctx&&SFX.ctx.resume();if(Game.state==='TITLE')syncTitleBgm(true);});
 
 /* ============ 영웅 데이터 ============ */
-const ATTR={STR:'근력',VIT:'체력',AGI:'속력'}, ATTR_COL={STR:0xe0493c,VIT:0x52c26e,AGI:0x4aa8ec};
+const ATTR={STR:'공격력',VIT:'체력',AGI:'속도'}, ATTR_COL={STR:0xe0493c,VIT:0x52c26e,AGI:0x4aa8ec};
 const HEROES=[
  {id:'kain',name:'카인',title:'대검의 처형자',attr:'STR',glyph:'⚔️',role:'단일 처형 딜러',st:{hp:110,str:9,vit:4,agi:5,spd:5},
-  passive:{n:'처형자의 눈',d:'체력 30% 이하의 적에게 주는 피해 +50%.'},
+  passive:{n:'처형자의 눈',d:'체력이 40% 이하인 적에게 주는 피해가 30% 증가합니다.'},
   skills:[
-   {n:'대검 강타',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',d:'적 1명에게 STR×1.2 피해.'},
-   {n:'참격 일섬',c:1,t:'공격',tg:'enemy',flat:8,crit:1.5,d:'적 1명에게 8 피해, 치명타(1.5×) 발동.'}
+   {n:'대검 강타',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',d:'적 1명에게 공격력의 120% 피해.'},
+   {n:'참격 일섬',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',d:'적 1명에게 공격력의 100% 피해.'}
   ],
-  ult:{n:'단두대 처형',tg:'enemy',pow:3.0,stat:'str',exec:.4,d:'적 1명에게 STR×3 피해. 체력 40% 이하라면 즉시 처형.'},
+  ult:{n:'처형의 검 해방',tg:'enemy',pow:1,stat:'str',atkMult:3,atkDur:5,d:'5턴 동안 공격력 수치가 3배 증가.'},
   look:{armor:0x3a3d45,trim:0x9a2020,cloth:0x2a1a1a,cape:0x7a1616,head:'helm',eye:0xff3a2a,weapon:'greatsword'},
   idle:{sway:.01,fn:(P,t)=>{P.extra.w.rotation.z=-.12+Math.sin(t*.8)*.05}}},
  {id:'valen',name:'발렌',title:'분쇄하는 광전사',attr:'STR',glyph:'🪓',role:'광역 딜러',st:{hp:130,str:8,vit:6,agi:3,spd:3},
-  passive:{n:'광전사의 피',d:'체력이 절반 이하일 때 광역 피해 +25%.'},
+  passive:{n:'광전사의 피',d:'체력이 감소할수록 공격력이 증가합니다. 최소 1.1배, 최대 4배.'},
   skills:[
-   {n:'회전 베기',c:2,t:'공격',tg:'all',flat:5,d:'적 전체에게 5 피해.'},
-   {n:'도끼 투척',c:1,t:'공격',tg:'enemy',flat:10,defDown:1,d:'적 1명에게 10 피해, 방어 감소 1턴.'}
+   {n:'회전 베기',c:2,t:'공격',tg:'all',pow:1,stat:'str',d:'적 전체에게 공격력의 100% 피해.'},
+   {n:'도끼 투척',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',defDown:2,d:'적 1명에게 공격력의 120% 피해, 2턴 동안 방어력 감소.'}
   ],
-  ult:{n:'대지 분쇄',tg:'all',pow:2.0,stat:'str',wk:2,d:'적 전체에게 STR×2 피해 + 약화 2턴.'},
+  ult:{n:'대지 분쇄',tg:'all',pow:1,stat:'str',crush:true,d:'적 전체에게 공격력의 100% 분쇄 피해.'},
   look:{armor:0x5a4630,trim:0xb07a2a,cloth:0x3b2a1a,head:'horns',eye:0xff9a2a,weapon:'axe',pauld:1.5,scale:[1.12,1.06,1.12]},
   idle:{bob:.02,arm:.08,speed:.9,fn:(P,t)=>{P.extra.w.rotation.z=Math.sin(t*1.1)*.08}}},
  {id:'seraphin',name:'세라핀',title:'빛의 성녀',attr:'VIT',glyph:'✨',role:'회복 · 보호막 지원',st:{hp:90,str:3,vit:8,agi:5,spd:5},
-  passive:{n:'성녀의 가호',d:'매 턴 시작 시 체력이 가장 낮은 아군을 3 회복.'},
+  passive:{n:'성녀의 가호',d:'매 턴 시작 시 체력이 가장 낮은 아군을 잃은 체력의 15%만큼 회복합니다.'},
   skills:[
-   {n:'치유의 빛',c:1,t:'치유',tg:'ally',heal:12,d:'아군 1명을 12 회복.'},
-   {n:'수호 성역',c:1,t:'보호막',tg:'ally',shd:10,d:'아군 1명에게 보호막 10.'}
+   {n:'치유의 빛',c:1,t:'치유',tg:'ally',healStat:'str',d:'아군 1명을 자신의 공격력만큼 회복.'},
+   {n:'수호의 성역',c:1,t:'보호막',tg:'allies',shd:0,reflect:.4,d:'모든 아군에게 빛의 방패를 부여합니다. 받은 피해의 40%를 반사.'}
   ],
-  ult:{n:'천상의 축복',tg:'allies',heal:20,shd:10,d:'파티 전원 20 회복 + 보호막 10.'},
+  ult:{n:'신의 축복',tg:'allies',heal:20,shd:10,cleanse:true,d:'모든 아군의 디버프를 해제하고 체력 20 회복, 보호막 10 부여.'},
   look:{armor:0xdcd6c4,trim:0xe8c15a,cloth:0xefe8d8,cape:0xe4dcc4,head:'hair',hair:0xe8d27a,longHair:1,halo:1,eye:0xa6ffb0,weapon:'staff'},
   idle:{hover:.1,bob:.04,speed:.8,cape:.6}},
  {id:'gaia',name:'가이아',title:'대지의 수호자',attr:'VIT',glyph:'🌿',role:'피해 분산 · 보호막 전사',st:{hp:120,str:5,vit:8,agi:4,spd:4},
-  passive:{n:'대지의 가호',d:'보호막이 있는 동안 받는 피해 -15%.'},
+  passive:{n:'대지의 가호',d:'보호막 스킬 사용 시 자신의 체력 5 회복. 보호막이 사라지면 3턴 동안 대지의 보호를 얻습니다.'},
   skills:[
-   {n:'가시 덩굴',c:1,t:'공격',tg:'enemy',flat:6,bld:2,d:'적 1명에게 6 피해 + 출혈 2.'},
-   {n:'생명의 장막',c:2,t:'보호막',tg:'allies',shd:6,d:'아군 전체에 보호막 6.'}
+   {n:'가시덩굴',c:1,t:'공격',tg:'enemy',flat:5,bld:4,bldPct:.08,d:'적 1명에게 5 피해와 4턴 출혈. 출혈은 매턴 최대 체력의 8% 피해.'},
+   {n:'생명의 장막',c:2,t:'보호막',tg:'allies',shd:7,d:'모든 아군에게 보호막 7 부여.'}
   ],
-  ult:{n:'대지의 품',tg:'allies',heal:12,shd:8,d:'파티 전원 12 회복 + 보호막 8.'},
+  ult:{n:'대지의 분노',tg:'all',shdAll:10,shieldDamage:true,d:'모든 아군에게 보호막 10을 부여하고, 자신의 보호막만큼 적 전체에 피해.'},
   look:{armor:0x405b48,trim:0x9ac46b,cloth:0x263b2b,cape:0x1e3025,head:'hood',eye:0xb8ff83,weapon:'staff'},
   idle:{bob:.018,sway:.015,speed:.75,cape:1.1}},
  {id:'morgan',name:'모르간',title:'독의 연금술사',attr:'STR',glyph:'🧪',role:'중독 · 흡혈',st:{hp:95,str:6,vit:5,agi:6,spd:6},
-  passive:{n:'혈액 연금',d:'입힌 피해의 15%를 체력으로 흡수.'},
+  passive:{n:'혈액 연금',d:'피해를 입히면 피해량의 30%를 회복합니다. 출혈·맹독·중독이 있는 적에게는 50% 회복.'},
   skills:[
-   {n:'독 단검',c:1,t:'공격',tg:'enemy',flat:4,psn:3,d:'적 1명에게 4 피해 + 중독 3 (3턴).'},
-   {n:'피의 시약',c:1,t:'공격',tg:'enemy',flat:6,drain:.5,d:'적 1명에게 6 피해, 피해의 50% 회복.'}
+   {n:'독 단검',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',psn:4,pierce:true,d:'적 1명에게 공격력의 100% 관통 피해, 4턴 중독.'},
+   {n:'연금술',c:1,t:'약화',tg:'all',selfCost:4,venom:5,d:'자신의 체력 4를 소모하고 모든 적에게 5턴 맹독.'}
   ],
-  ult:{n:'역병의 만찬',tg:'all',psn:5,psnHeal:true,d:'적 전체에 중독 5 부여, 중독 총량만큼 회복.'},
+  ult:{n:'역병의 부름',tg:'all',psn:5,bld:5,venom:5,d:'적 전체에게 중독·출혈·맹독을 5턴 부여.'},
   look:{armor:0x2b3a2b,trim:0x6ccf4a,cloth:0x1c2a1e,cape:0x16241a,head:'hood',eye:0x7dff5a,weapon:'dagger'},
   idle:{bob:.012,sway:.02,arm:.06,speed:1.2,look:.3}},
  {id:'rian',name:'리안',title:'철벽의 수호기사',attr:'VIT',glyph:'🛡️',role:'전체 보호막 · 반격',st:{hp:140,str:4,vit:9,agi:3,spd:3},
-  passive:{n:'철벽의 맹세',d:'보호막 보유 시 받는 피해 -20%, 공격받으면 3 반격.'},
+  passive:{n:'철벽의 맹세',d:'보호막 스킬을 사용할 때마다 받는 피해가 5%씩 감소합니다(최대 50%).'},
   skills:[
-   {n:'방패 밀치기',c:1,t:'공격',tg:'enemy',flat:5,selfShd:6,d:'적 1명에게 5 피해 + 자신 보호막 6.'},
-   {n:'수호의 장막',c:2,t:'보호막',tg:'allies',shd:5,d:'아군 전체에 보호막 5.'}
+   {n:'방패 타격',c:1,t:'공격',tg:'enemy',pow:1,stat:'str',selfShd:5,d:'적 1명에게 공격력의 100% 피해, 자신에게 보호막 5.'},
+   {n:'수호의 방패',c:2,t:'보호막',tg:'allies',shd:8,d:'모든 아군에게 보호막 8 부여.'}
   ],
-  ult:{n:'불굴의 진형',tg:'allies',shd:12,cnt:2,d:'아군 전체 보호막 12, 2턴간 반격 6.'},
+  ult:{n:'불굴의 방패',tg:'allies',shd:10,taunt:2,d:'모든 아군에게 보호막 10, 2턴 동안 도발.'},
   look:{armor:0x4b5a6e,trim:0xc0a050,cloth:0x24303f,cape:0x1c2a44,head:'helm',eye:0x8fd0ff,weapon:'swordshield',pauld:1.3,scale:[1.1,1.04,1.1]},
   idle:{bob:.006,arm:.025,speed:.7,fn:(P,t)=>{P.extra.sh.rotation.y=.2+Math.sin(t*.9)*.06}}},
  {id:'zephyr',name:'제피르',title:'폭풍의 궁수',attr:'AGI',glyph:'🏹',role:'관통 · 출혈',st:{hp:85,str:6,vit:3,agi:9,spd:8},
-  passive:{n:'바람의 사수',d:'모든 공격이 관통하여 다른 적들에게 50% 피해.'},
+  passive:{n:'바람의 사수',d:'모든 공격으로 준 피해의 절반만큼 다른 적들에게 추가 피해.'},
   skills:[
-   {n:'관통 사격',c:1,t:'공격',tg:'enemy',flat:7,d:'적 1명 7 피해, 다른 적에게 50%.'},
-   {n:'갈퀴 화살',c:1,t:'공격',tg:'enemy',flat:5,bld:2,d:'적 1명 5 피해 + 출혈 2 (3턴).'}
+   {n:'관통 사격',c:1,t:'공격',tg:'enemy',pow:1.2,stat:'str',pierce:true,d:'적 1명에게 공격력의 120% 관통 피해.'},
+   {n:'갈퀴 화살',c:1,t:'공격',tg:'enemy',flat:8,d:'적 1명에게 8 피해.'}
   ],
-  ult:{n:'폭풍의 화살비',tg:'all',flat:6,bld:3,d:'적 전체에게 6 피해 + 출혈 3.'},
+  ult:{n:'폭풍 화살비',tg:'all',flat:14,aliveBonus:8,d:'적 전체에게 14 피해, 살아있는 적 수만큼 피해 +8.'},
   look:{armor:0x3c5a45,trim:0x9ad0b0,cloth:0x2a4a38,cape:0x23402f,head:'hood',eye:0xbfffe0,weapon:'bow'},
   idle:{bob:.015,sway:.03,speed:1.4,cape:1.8,fn:(P,t)=>{P.extra.bow.rotation.z=Math.sin(t*1.5)*.06}}},
  {id:'elara',name:'엘라라',title:'별을 읽는 마도사',attr:'AGI',glyph:'🔮',role:'필살기 충전 · 약화',st:{hp:80,str:5,vit:4,agi:8,spd:7},
-  passive:{n:'마력 순환',d:'매 턴 시작 시 필살기 게이지 +1 자동 충전.'},
+  passive:{n:'마력 순환',d:'필살기 게이지 한 칸당 주는 피해가 15% 증가합니다.'},
   skills:[
-   {n:'마력 파동',c:1,t:'공격',tg:'enemy',flat:6,wk:1,d:'적 1명에게 6 피해 + 약화 1턴.'},
-   {n:'쇠약의 낙인',c:2,t:'약화',tg:'all',wk:2,d:'적 전체 약화 (공격력 -25%, 2턴).'}
+   {n:'마력 파동',c:1,t:'공격',tg:'enemy',pow:.5,stat:'str',magic:true,stun:2,d:'적 1명에게 공격력의 50% 마력 피해. 필살기 게이지가 4칸 이상이면 2턴 기절.'},
+   {n:'쇠약의 낙인',c:2,t:'약화',tg:'all',wk:3,d:'적 전체에게 3턴 동안 공격력 -25%.'}
   ],
-  ult:{n:'별의 붕괴',tg:'all',pow:1.8,stat:'str',wk:3,allyUlt:1,d:'적 전체 STR×1.8 피해 + 약화 3턴, 아군 필살기 +1.'},
+  ult:{n:'별의 붕괴',tg:'all',flat:22,d:'적 전체에게 22 피해.'},
   look:{armor:0x3a2a5a,trim:0xb78cff,cloth:0x2a1f48,cape:0x22183c,head:'wizhat',eye:0xe0b8ff,weapon:'orb'},
   idle:{hover:.08,bob:.035,speed:1,cape:.8}},
- {id:'lucian',name:'루시안',title:'전장의 음유시인',attr:'AGI',glyph:'🎶',role:'속력 버프 · 카드 +1',st:{hp:90,str:4,vit:5,agi:9,spd:9},
-  passive:{n:'지휘자의 박자',d:'매 턴 첫 카드 사용 시 카드 +1 추가 보충.'},
+ {id:'lucian',name:'루시안',title:'전장의 음유시인',attr:'AGI',glyph:'🎶',role:'속도 버프 · 지원',st:{hp:90,str:4,vit:5,agi:9,spd:9},
+  passive:{n:'지휘자의 박자',d:'지원 스킬 사용 시 모든 적에게 4 피해.'},
   skills:[
-   {n:'진군가',c:1,t:'지원',tg:'allies',spdUp:3,spdDur:3,d:'아군 전체 속력 +3 (3턴).'},
-   {n:'즉흥 연주',c:1,t:'지원',tg:'enemy',flat:4,draw:1,d:'적 1명에게 4 피해 + 카드 1장 추가 보충.'}
+   {n:'진군가',c:1,t:'지원',tg:'allies',spdUp:3,spdDur:3,d:'모든 아군 속도 +3 (3턴).'},
+   {n:'즉흥 연주',c:1,t:'지원',tg:'allies',supportAll:true,flat:5,shd:5,d:'모든 적에게 5 피해, 모든 아군에게 보호막 5.'}
   ],
-  ult:{n:'앙코르',tg:'allies',spdUp:3,draw:3,allyUlt:1,d:'아군 전원 속력 +3, 카드 3장 보충, 필살기 1칸 충전.'},
+  ult:{n:'앙코르',tg:'allies',spdUp:7,spdDur:5,allyUlt:2,d:'모든 아군 속도 +7 (5턴), 필살기 +2 충전.'},
   look:{armor:0x7a2f4a,trim:0xf0d060,cloth:0x3a1f35,cape:0x5a1f3a,head:'crown',hair:0xf0c860,eye:0xffe08a,weapon:'rapier'},
   idle:{bob:.02,sway:.04,arm:.05,speed:1.6,look:.25,fn:(P,t)=>{P.extra.lute.rotation.z=Math.sin(t*3.2)*.07;P.extra.w.rotation.z=Math.sin(t*1.3)*.1}}}
 ];
@@ -1936,7 +1936,7 @@ function buildEnemyModel(en){
 
 /* ============ UI 공통 ============ */
 function toast(msg){const e=$('#toast');e.textContent=msg;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1700);}
-const badge=a=>`<span class="badge b-${a}">${a==='BOSS'?'군주':a+' '+ATTR[a]}</span>`;
+const badge=a=>`<span class="badge b-${a}">${a==='BOSS'?'군주':ATTR[a]}</span>`;
 const STEPS=['TITLE','DRAFT','SHOP','MAP','COMBAT'];
 $$('.steps').forEach(el=>{el.innerHTML=STEPS.map(s=>`<span class="step ${s===el.dataset.on?'on':''}">${s}</span>`).join('');});
 function syncBtns(){
@@ -1995,7 +1995,7 @@ function renderSlots(){
  $$('#slots .draft-scroll').forEach((el,i)=>{el.onclick=()=>{if(Game.drawing)return;const h=heroOf(Game.party[i]);if(!h)return;SFX.click();preview(HEROES.indexOf(h),true);};});
  $('#cnt').textContent=`${Game.party.length}/3`;
  const m={STR:0,VIT:0,AGI:0};Game.party.forEach(id=>m[heroOf(id).attr]++);
- $('#mix').textContent=Game.party.length?`근력 ${m.STR} · 체력 ${m.VIT} · 속력 ${m.AGI}`:'';
+ $('#mix').textContent=Game.party.length?`공격력 ${m.STR} · 체력 ${m.VIT} · 속도 ${m.AGI}`:'';
  $('#btnGo').disabled=!Game.hired;
  $('#btnGo').className='btn'+(Game.hired?'':' alt');
  $('#btnHire').disabled=Game.hired||Game.drawing;
@@ -2010,7 +2010,7 @@ function renderDetail(h){
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
    <div><div class="hd" style="font-size:20px;font-weight:800">${h.name}</div><div style="font-size:11.5px;color:#a89a80">${h.role}</div></div>${badge(h.attr)}</div>
   <div style="background:rgba(0,0,0,.35);padding:6px 10px;margin-bottom:8px;border:1px solid #000">
-   ${bar('HP',h.st.hp,150,'linear-gradient(90deg,#8a1f1f,#d84a3a)')}${bar('STR',h.st.str,10,'var(--str)')}${bar('VIT',h.st.vit,10,'var(--vit)')}${bar('AGI',h.st.agi,10,'var(--agi)')}${bar('SPD',h.st.spd,10,'#e2b857')}</div>
+   ${bar('HP',h.st.hp,150,'linear-gradient(90deg,#8a1f1f,#d84a3a)')}${bar('공격력',h.st.str,10,'var(--str)')}${bar('체력',h.st.vit,10,'var(--vit)')}${bar('속도',h.st.agi,10,'var(--agi)')}${bar('행동 속도',h.st.spd,10,'#e2b857')}</div>
   <div class="sec" style="border-left-color:#c9a8ff"><h4>패시브 · ${h.passive.n}<span class="tag t-패시브">PASSIVE</span></h4><p>${h.passive.d}</p></div>
   ${h.skills.map(sk).join('')}
   <div class="sec" style="border-left-color:#ff7a5a;background:rgba(80,20,10,.35)"><h4>필살기 · ${h.ult.n}<span class="tag t-필살">ULT</span></h4><p>${h.ult.d}</p>
@@ -2731,50 +2731,47 @@ function dealDamage(src,dst,raw,ignoreDef=false){
  let dmg=raw;
  if(src){
   if(src.side==='ally'){
-   dmg*=Combat.buffs.dmgMult||1;
-   dmg+=Combat.buffs.bonusAtk||0;
-   if(src.id==='kain'&&dst.hp/dst.maxHp<=.3)dmg*=1.5;
-   const mult=attrMult(src.attr,dst.attr);
-   dmg*=mult;
+   dmg*=Combat.buffs.dmgMult||1; dmg+=Combat.buffs.bonusAtk||0;
+   if(src.id==='kain'&&dst.hp/dst.maxHp<=.4)dmg*=1.3;
+   if(src.id==='valen'){
+    const missing=1-src.hp/src.maxHp; dmg*=Math.max(1.1,Math.min(4,1.1+missing*2.9));
+   }
+   if(src.id==='elara')dmg*=1+(src.ult||0)*.15;
+   if(src.st?.atkMult)dmg*=src.st.atkMult;
+   if(src.st?.wk>0)dmg*=.75;
+   if(src.id==='morgan'&&((dst.st?.bld||0)>0||(dst.st?.psn||0)>0||(dst.st?.venom||0)>0)){
+    const hl=Math.max(1,Math.round(dmg*.5)); src.hp=Math.min(src.maxHp,src.hp+hl); popText(src,`+${hl}`,'#6fd48a');
+   }
+   if(src.id==='morgan'&&!(dst.st?.bld||dst.st?.psn||dst.st?.venom)){
+    const hl=Math.max(1,Math.round(dmg*.3)); src.hp=Math.min(src.maxHp,src.hp+hl); popText(src,`+${hl}`,'#6fd48a');
+   }
+   const mult=attrMult(src.attr,dst.attr); dmg*=mult;
    if(mult>1&&hasPassive('drum'))dmg*=1.1;
+   if(src.id==='morgan'&&src._pierce){dmg*=dst.shd>0?4:2;}
    const critChance=hasPassive('sigil')?.1:0;
    if(critChance>0&&Math.random()<critChance){dmg*=1.5;popText(dst,'CRIT!','#ffe08a');}
   }
-  if(src.st&&src.st.wk>0)dmg*=.75;
  }
+ if(!ignoreDef&&dst.st&&dst.st.wk>0)dmg*=.75;
  if(!ignoreDef&&dst.st&&dst.st.defDown>0)dmg*=1.25;
  if(!ignoreDef&&dst.side==='ally'&&dst.def>0)dmg*=100/(100+dst.def*10);
- if(dst.side==='ally'&&dst.shd>0){
-  if(dst.id==='rian')dmg*=.8;
-  if(dst.id==='gaia')dmg*=.85;
-  if(hasPassive('thorn'))dmg*=.9;
+ if(dst.side==='ally'){
+  if(dst.id==='rian')dmg*=Math.max(.5,1-(dst.st.guardReduction||0));
+  if(dst.id==='gaia'&&dst.shd>0)dmg*=.85;
+  if(dst.shd>0&&hasPassive('thorn'))dmg*=.9;
  }
  dmg=Math.max(1,Math.round(dmg));
- const hpBefore=dst.hp;let rem=dmg;
- if(dst.shd>0){
-  const ab=Math.min(dst.shd,rem);
-  dst.shd-=ab;rem-=ab;
- }
- if(rem>0){
-  dst.hp=Math.max(0,dst.hp-rem);dst._damageTrailPct=Math.max(0,Math.min(100,hpBefore/dst.maxHp*100));dst._damageTrailUntil=performance.now()+700;
- }
+ const hpBefore=dst.hp, shieldBefore=dst.shd||0; let rem=dmg;
+ if(dst.shd>0){const ab=Math.min(dst.shd,rem);dst.shd-=ab;rem-=ab;}
+ if(rem>0){dst.hp=Math.max(0,dst.hp-rem);dst._damageTrailPct=Math.max(0,Math.min(100,hpBefore/dst.maxHp*100));dst._damageTrailUntil=performance.now()+700;}
  if(dst.side==='enemy'&&Game.run?.stats){Game.run.stats.damage+=dmg;if(dst.hp<=0)Game.run.stats.kills++;}
- SFX.hit();
- popText(dst,`-${dmg}`,'#ff5e4d');
- if(src&&src.side==='ally'&&src.id==='morgan'&&dmg>0){
-  const hl=Math.max(1,Math.round(dmg*.15));
-  src.hp=Math.min(src.maxHp,src.hp+hl);
- }
+ SFX.hit(); popText(dst,`-${dmg}`,'#ff5e4d');
+ if(src&&src.side==='ally'&&src.id==='morgan'&&!((dst.st?.bld||0)||(dst.st?.psn||0)||(dst.st?.venom||0))){const hl=Math.max(1,Math.round(dmg*.3));src.hp=Math.min(src.maxHp,src.hp+hl);}
  if(dst.side==='ally'&&src&&src.hp>0){
-  let thorns=0;
-  if(dst.id==='rian')thorns+=3;
-  if(dst.st&&dst.st.cnt>0)thorns+=6;
-  if(dst.shd>0&&hasPassive('thorn'))thorns+=2;
-  if(thorns>0){
-   dst.hp=Math.max(0,dst.hp-thorns);
-   popText(src,`반격 -${thorns}`,'#ffb35a');
-  }
+  let thorns=0; if(dst.st?.reflect)thorns+=Math.round(dmg*dst.st.reflect); if(dst.id==='rian')thorns+=0; if(dst.st&&dst.st.cnt>0)thorns+=6;
+  if(thorns>0){src.hp=Math.max(0,src.hp-thorns);popText(src,`반사 -${thorns}`,'#ffb35a');}
  }
+ if(dst.id==='gaia'&&shieldBefore>0&&dst.shd<=0){dst.st.earthProtect=3;popText(dst,'대지의 보호','#b8ff83');}
  if(dst.side==='ally'&&dst.hp<=0)burnDeadHeroCards(dst);
  return dmg;
 }
@@ -2969,7 +2966,7 @@ function renderUnitBadges(){
   const targetMark=isTargeted?`<div class="target-mark">${localizeText('타겟됨')}</div>`:'';
   const intent=u.side==='enemy'?`<div style="font-size:10px;color:#ffd08a;text-shadow:0 1px 2px #000;margin-top:2px;padding-left:13px">▶ 강타 (${u.atk})</div>`:'';
   const effects=[];
-  if((u.st?.spd||0)>0)effects.push(`<span class="status-chip buff" title="속도 증가">⚡ SPD +${u.st.spd}${u.st.spdTurns?` · ${u.st.spdTurns}턴`:''}</span>`);
+  if((u.st?.spd||0)>0)effects.push(`<span class="status-chip buff" title="속도 증가">⚡ 속도 +${u.st.spd}${u.st.spdTurns?` · ${u.st.spdTurns}턴`:''}</span>`);
   if((u.st?.cnt||0)>0)effects.push(`<span class="status-chip buff" title="반격 준비">🛡 반격 ${u.st.cnt}</span>`);
   if((u.st?.wk||0)>0)effects.push(`<span class="status-chip debuff" title="약화">약화 ${u.st.wk}</span>`);
   if((u.st?.defDown||0)>0)effects.push(`<span class="status-chip debuff" title="방어 감소">방어↓ ${u.st.defDown}</span>`);
@@ -3018,8 +3015,9 @@ async function startPlayerTurn(isFirst=false){
   const ser=Combat.allies.find(a=>a.hp>0&&a.id==='seraphin');
   if(ser){
    const low=Combat.allies.filter(a=>a.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-   if(low){low.hp=Math.min(low.maxHp,low.hp+3);popText(low,'+3','#6fd48a');}
+   if(low){const heal=Math.max(0,Math.round((low.maxHp-low.hp)*.15));low.hp=Math.min(low.maxHp,low.hp+heal);if(heal)popText(low,`+${heal}`,'#6fd48a');}
   }
+  Combat.allies.filter(a=>a.hp>0&&a.id==='gaia'&&a.st.earthProtect>0).forEach(a=>{a.shd+=5;a.hp=Math.min(a.maxHp,a.hp+2);popText(a,'대지의 보호','#b8ff83');});
  }
  Combat.allies.forEach(a=>{
   if(a.hp>0&&a.ult>=5&&!Combat.hand.some(h=>h.heroId===a.id&&h.kind==='ult')){
@@ -4236,94 +4234,62 @@ async function lungeUnit(u,dir=1,target=null,card=null,allTargets=null){
 }
 
 async function executeAllyPlan(p){
- const c=p.card;
- const u=Combat.allies.find(a=>a.id===c.heroId);
- if(!u||u.hp<=0)return;
- const hIdx=Combat.hand.findIndex(x=>x.uid===c.uid);
- if(hIdx>=0)Combat.hand.splice(hIdx,1);
- renderHand();
-
+ const c=p.card, u=Combat.allies.find(a=>a.id===c.heroId); if(!u||u.hp<=0)return;
+ const hIdx=Combat.hand.findIndex(x=>x.uid===c.uid); if(hIdx>=0)Combat.hand.splice(hIdx,1); renderHand();
  let targets=[];
  if(c.tg==='all')targets=Combat.enemies.filter(e=>e.hp>0);
  else if(c.tg==='allies')targets=Combat.allies.filter(a=>a.hp>0);
  else if(c.tg==='enemy'||c.tg==='ally'){
   const target=[...Combat.enemies,...Combat.allies].find(v=>v.uid===p.targetUid&&v.hp>0);
   if(target&&target.side===(c.tg==='enemy'?'enemy':'ally'))targets=[target];
-  else if(c.tg==='enemy'){
-   const aliveEnemies=Combat.enemies.filter(e=>e.hp>0);
-   if(aliveEnemies.length)targets=[aliveEnemies[ri(0,aliveEnemies.length-1)]];
-  }
+  else if(c.tg==='enemy'){const es=Combat.enemies.filter(e=>e.hp>0);if(es.length)targets=[es[ri(0,es.length-1)]];}
  }
-
- Combat.activeAction={u,t:targets[0]||null,c};
- Combat.activeTarget=targets[0]||null;
- renderUnitBadges();
+ const damageTargets=c.supportAll?Combat.enemies.filter(e=>e.hp>0):targets;
+ Combat.activeAction={u,t:targets[0]||damageTargets[0]||null,c}; Combat.activeTarget=targets[0]||damageTargets[0]||null; renderUnitBadges();
  logC(`⚔ <b>${u.name}</b>: [${c.n}] 사용`);
- await lungeUnit(u,1,targets[0]||null,c,targets);
-
+ await lungeUnit(u,1,targets[0]||damageTargets[0]||null,c,targets.length?targets:damageTargets);
+ if(c.selfCost)u.hp=Math.max(1,u.hp-c.selfCost);
  if(c.pow||c.flat){
   let base=c.pow?(u[c.stat||'str']*c.pow):c.flat;
+  if(c.aliveBonus)base+=Combat.enemies.filter(e=>e.hp>0).length*c.aliveBonus;
   if(c.crit)base*=c.crit;
-  if(u.id==='valen'&&c.tg==='all'&&u.hp<=u.maxHp*.5)base*=1.25;
-  targets.forEach(t=>{
-   const dealt=dealDamage(u,t,base,false);
+  damageTargets.forEach(t=>{
+   u._pierce=!!c.pierce; const dealt=dealDamage(u,t,base,false);u._pierce=false;
    if(c.exec&&t.hp>0&&t.hp/t.maxHp<=c.exec){t.hp=0;popText(t,'처형!','#ff2a4a');}
    if(c.drain&&dealt>0){const hl=Math.round(dealt*c.drain);u.hp=Math.min(u.maxHp,u.hp+hl);popText(u,`+${hl}`,'#6fd48a');}
    if(c.defDown)t.st.defDown=Math.max(t.st.defDown||0,c.defDown);
    if(c.wk)t.st.wk=Math.max(t.st.wk||0,c.wk);
-   if(c.psn)t.st.psn=(t.st.psn||0)+c.psn;
-   if(c.bld)t.st.bld=(t.st.bld||0)+c.bld;
+   if(c.psn){t.st.psn=(t.st.psn||0)+c.psn;t.st.psnTurns=4;}
+   if(c.bld){t.st.bld=(t.st.bld||0)+c.bld;t.st.bldTurns=4;if(c.bldPct)t.st.bldPct=c.bldPct;}
+   if(c.venom){t.st.venom=(t.st.venom||0)+c.venom;t.st.venomTurns=5;}
+   if(c.stun&&u.ult>=4)t.st.stun=c.stun;
   });
-  if(u.id==='zephyr'&&c.tg==='enemy'&&targets[0]){
-   Combat.enemies.filter(e=>e.hp>0&&e!==targets[0]).forEach(other=>dealDamage(u,other,base*.5,false));
-  }
- }else{
-  targets.forEach(t=>{
-   if(c.wk)t.st.wk=Math.max(t.st.wk||0,c.wk);
-   if(c.psn)t.st.psn=(t.st.psn||0)+c.psn;
-  });
+ } else {
+  damageTargets.forEach(t=>{if(c.wk)t.st.wk=Math.max(t.st.wk||0,c.wk);});
  }
-
- if(c.psnHeal){
-  const tot=Combat.enemies.reduce((s,e)=>s+(e.hp>0?(e.st.psn||0):0),0);
-  if(tot>0){u.hp=Math.min(u.maxHp,u.hp+tot);popText(u,`+${tot}`,'#6fd48a');}
- }
- if(c.heal){
-  SFX.heal();
-  targets.forEach(t=>{t.hp=Math.min(t.maxHp,t.hp+c.heal);popText(t,`+${c.heal}`,'#6fd48a');});
- }
- if(c.shd){
-  targets.forEach(t=>{t.shd=(t.shd||0)+c.shd;popText(t,`🛡+${c.shd}`,'#7fc8ff');});
- }
- if(c.spdUp){
-  targets.forEach(t=>{t.st.spd=(t.st.spd||0)+c.spdUp;if(c.spdDur)t.st.spdTurns=Math.max(t.st.spdTurns||0,c.spdDur);popText(t,`SPD+${c.spdUp}`,'#ffe08a');});
- }
- if(c.cnt){
-  targets.forEach(t=>{t.st.cnt=Math.max(t.st.cnt||0,c.cnt);});
- }
- if(c.selfShd){u.shd+=c.selfShd;popText(u,`🛡+${c.selfShd}`,'#7fc8ff');}
- if(c.draw)Combat.hand.push(...drawCards(c.draw));
+ if(u.id==='lucian'&&c.t==='지원')Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,4,false));
+ if(c.shieldDamage){const amount=u.shd;Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,amount,true));}
+ if(c.heal){SFX.heal();targets.forEach(t=>{const amount=c.healStat?u[c.healStat||'str']:c.heal;t.hp=Math.min(t.maxHp,t.hp+amount);popText(t,`+${amount}`,'#6fd48a');});}
+ if(c.shd){targets.forEach(t=>{t.shd=(t.shd||0)+c.shd;popText(t,`🛡+${c.shd}`,'#7fc8ff');});}
+ if(c.shdAll){Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=c.shdAll;popText(t,`🛡+${c.shdAll}`,'#7fc8ff');});}
+ if(c.reflect)targets.forEach(t=>t.st.reflect=c.reflect);
+ if(c.cleanse)targets.forEach(t=>{t.st.wk=0;t.st.psn=0;t.st.bld=0;t.st.venom=0;});
+ if(c.spdUp)targets.forEach(t=>{t.st.spd=(t.st.spd||0)+c.spdUp;if(c.spdDur)t.st.spdTurns=Math.max(t.st.spdTurns||0,c.spdDur);popText(t,`속도 +${c.spdUp}`,'#ffe08a');});
+ if(c.cnt)targets.forEach(t=>{t.st.cnt=Math.max(t.st.cnt||0,c.cnt);});
+ if(c.taunt){targets.forEach(t=>{t.st.taunt=c.taunt;});}
+ if(c.selfShd){u.shd+=c.selfShd;if(u.id==='rian')u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);popText(u,`🛡+${c.selfShd}`,'#7fc8ff');}
+ if(u.id==='rian'&&(c.shd||c.shdAll)){u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);}
+ if(u.id==='gaia'&&(c.shd||c.shdAll)){u.hp=Math.min(u.maxHp,u.hp+5);}
+ if(c.supportAll)Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=c.shd||0;});
+ if(c.kind==='ult'&&u.id==='kain'){u.st.atkMult=3;u.st.atkTurns=5;}
  if(c.allyUlt)Combat.allies.forEach(a=>{if(a.hp>0)a.ult=Math.min(5,a.ult+c.allyUlt);});
-
- if(c.kind==='ult'){u.ult=0;SFX.ult();}
- else{
-  u.ult=Math.min(5,u.ult+1);
-  if(u.ult>=5&&!Combat.hand.some(h=>h.heroId===u.id&&h.kind==='ult')&&!Combat.plans.some(p=>p.card.heroId===u.id&&p.card.kind==='ult')){
-   const ultCard={...u.hero.ult,kind:'ult',t:'필살',heroId:u.id,heroName:u.name,glyph:u.glyph,attr:u.attr,uid:cardUid++};
-   if(Combat.hand.length>=7)Combat.hand.pop();
-   Combat.hand.unshift(ultCard);
-  }
-  if(u.id==='lucian'&&!u.firstCardUsed){u.firstCardUsed=true;Combat.hand.push(...drawCards(1));}
- }
- Combat.activeAction=null;
- Combat.activeTarget=null;
- Combat.turnDone[u.uid]=true;
- renderCombatUI();
- await sleep(340);
+ if(c.kind==='ult'){u.ult=0;SFX.ult();} else {u.ult=Math.min(5,u.ult+1);if(u.ult>=5&&!Combat.hand.some(h=>h.heroId===u.id&&h.kind==='ult')&&!Combat.plans.some(p=>p.card.heroId===u.id&&p.card.kind==='ult')){const ultCard={...u.hero.ult,kind:'ult',t:'필살',heroId:u.id,heroName:u.name,glyph:u.glyph,attr:u.attr,uid:cardUid++};if(Combat.hand.length>=7)Combat.hand.pop();Combat.hand.unshift(ultCard);}}
+ Combat.activeAction=null;Combat.activeTarget=null;Combat.turnDone[u.uid]=true;renderCombatUI();await sleep(340);
 }
 
 async function executeEnemyTurn(en){
  if(en.hp<=0)return;
+ if(en.st?.stun>0){logC(`💫 <b>${en.name}</b> 기절 중`);en.st.stun--;return;}
  const alive=Combat.allies.filter(a=>a.hp>0);
  if(!alive.length)return;
  const t=pickEnemyTarget(en,alive);
@@ -4345,6 +4311,7 @@ async function executeEnemyTurn(en){
 }
 
 function pickEnemyTarget(en,alive){
+ const taunter=alive.find(a=>(a.st?.taunt||0)>0); if(taunter)return taunter;
  const list=[...alive];
  if(en.id==='cultist')return list.sort((a,b)=>(b.str+b.agi)-(a.str+a.agi)||a.hp-b.hp)[0];
  if(en.id==='thorn')return list.sort((a,b)=>(b.shd||0)-(a.shd||0)||b.vit-a.vit)[0];
@@ -4354,26 +4321,19 @@ function pickEnemyTarget(en,alive){
 function tickStatusEffects(){
  [...Combat.allies,...Combat.enemies].forEach(u=>{
   if(u.hp<=0)return;
-  if(u.st.psn>0){
-   const d=u.st.psn;
-   u.hp=Math.max(0,u.hp-d);
-   if(u.side==='ally'&&u.hp<=0)burnDeadHeroCards(u);
-   if(u.side==='enemy'&&Game.run?.stats){Game.run.stats.damage+=d;if(u.hp<=0)Game.run.stats.kills++;}
-   popText(u,`중독 -${d}`,'#7dff5a');
-   u.st.psn=Math.max(0,u.st.psn-1);
-  }
-  if(u.st.bld>0){
-   const d=u.st.bld;
-   u.hp=Math.max(0,u.hp-d);
-   if(u.side==='ally'&&u.hp<=0)burnDeadHeroCards(u);
-   if(u.side==='enemy'&&Game.run?.stats){Game.run.stats.damage+=d;if(u.hp<=0)Game.run.stats.kills++;}
-   popText(u,`출혈 -${d}`,'#ff4a4a');
-   u.st.bld=Math.max(0,u.st.bld-1);
-  }
+  if(u.st.venom>0){const d=Math.max(1,Math.round(u.maxHp*.05));u.hp=Math.max(0,u.hp-d);popText(u,`맹독 -${d}`,'#c86cff');u.st.venom=Math.max(0,u.st.venom-1);}
+  if(u.st.psn>0){const d=Math.max(1,Math.round(u.maxHp*.01));u.hp=Math.max(0,u.hp-d);popText(u,`중독 -${d}`,'#7dff5a');u.st.psn=Math.max(0,u.st.psn-1);}
+  if(u.st.bld>0){const d=u.st.bldPct?Math.max(1,Math.round(u.maxHp*u.st.bldPct)):u.st.bld;u.hp=Math.max(0,u.hp-d);popText(u,`출혈 -${d}`,'#ff4a4a');u.st.bld=Math.max(0,u.st.bld-1);}
   if(u.st.wk>0)u.st.wk--;
   if(u.st.defDown>0)u.st.defDown--;
   if(u.st.cnt>0)u.st.cnt--;
+  if(u.st.taunt>0)u.st.taunt--;
+  if(u.st.stun>0)u.st.stun--;
+  if(u.st.earthProtect>0)u.st.earthProtect--;
+  if(u.st.atkTurns>0){u.st.atkTurns--;if(u.st.atkTurns<=0)u.st.atkMult=0;}
   if(u.st.spd>0){if(u.st.spdTurns>0){u.st.spdTurns--;if(u.st.spdTurns<=0)u.st.spd=0;}else u.st.spd=0;}
+  if(u.side==='ally'&&u.hp<=0)burnDeadHeroCards(u);
+  if(u.side==='enemy'&&u.hp<=0&&Game.run?.stats){Game.run.stats.kills++;}
  });
 }
 
@@ -4510,7 +4470,7 @@ function startCombat(n){
    uid:'a'+(uid++),side:'ally',id:h.id,name:h.name,attr:h.attr,glyph:h.glyph,hero:h,
    hp:Game.hp[id]??campStats(h).maxHp,maxHp:campStats(h).maxHp,str:campStats(h).str,vit:h.st.vit,def:campStats(h).def,agi:h.st.agi,spd:h.st.spd,
    shd:hasPassive('charm')?4:0,ult:hasPassive('rune')?1:0,
-   st:{spd:hasPassive('feather')?1:0,wk:0,psn:0,bld:0,defDown:0,cnt:0},
+   st:{spd:hasPassive('feather')?1:0,wk:0,psn:0,bld:0,venom:0,defDown:0,cnt:0,stun:0,taunt:0,reflect:0,guardReduction:0,atkMult:0,atkTurns:0,earthProtect:0},
    mesh
   };
  });
@@ -4524,7 +4484,7 @@ function startCombat(n){
   return {
    uid:'e'+(uid++),side:'enemy',id:en.id,name:en.n,attr:en.attr,glyph:en.glyph,
 	   hp:hardHp,maxHp:hardHp,atk:hardAtk,spd:en.spd,shd:0,
-   st:{spd:0,wk:0,psn:0,bld:0,defDown:0,cnt:0},
+   st:{spd:0,wk:0,psn:0,bld:0,venom:0,defDown:0,cnt:0,stun:0,taunt:0,reflect:0,guardReduction:0,atkMult:0,atkTurns:0,earthProtect:0},
    mesh
   };
  });
