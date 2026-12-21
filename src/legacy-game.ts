@@ -4474,8 +4474,6 @@ async function resolveTurn(){
  setCombatLowerUiAway(true);
  Combat.sel=null;
  renderCombatUI();
- showCBanner('속도순 행동 개시');
-
  const actions=[];
  Combat.plans.forEach(p=>{
   const u=Combat.allies.find(a=>a.id===p.card.heroId);
