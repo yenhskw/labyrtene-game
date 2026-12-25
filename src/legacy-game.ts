@@ -1951,8 +1951,32 @@ function syncBtns(){
  $$('.langBtn').forEach(b=>{b.style.boxShadow=b.dataset.lang===LANGUAGE.value?'inset 0 0 0 3px #ffe08a,0 0 10px rgba(255,224,138,.35)':'inset 0 0 0 2px #000';});
 }
 function applyGfx(){stage.classList.toggle('sharp',!GFX.retro);resizeAll();syncBtns();}
+let adminSpaceCount=0,adminSpaceTimer=null;
+function adminVolumeReady(){return Math.round(SFX.vol*100)===69&&Math.round(MUSIC_VOL*100)===69;}
+function openAdminKeyPrompt(){
+ if(!adminVolumeReady()){toast('사운드와 음악 음량을 모두 69%로 맞추십시오');return;}
+ adminSpaceCount=0;clearTimeout(adminSpaceTimer);
+ $('#adminKeyInput').value='';$('#adminKeyError').textContent='';
+ $('#adminKeyModal').style.display='flex';
+ setTimeout(()=>$('#adminKeyInput')?.focus(),30);
+}
+function closeAdminKeyPrompt(){$('#adminKeyModal').style.display='none';}
+function openAdminPanel(){
+ closeAdminKeyPrompt();$('#cfgModal').style.display='none';
+ $('#adminStateText').textContent=`${Game.state} · ${LANGUAGE.value==='ko'?'한국어':'English'}`;
+ $('#adminPanelModal').style.display='flex';
+}
+function submitAdminKey(){
+ const input=$('#adminKeyInput');
+ if(input.value==='rladbsdn69'){SFX.click();openAdminPanel();}
+ else{SFX.err();$('#adminKeyError').textContent='마스터키가 올바르지 않습니다.';input.select();}
+}
 $$('.cfgBtn').forEach(b=>b.onclick=()=>{SFX.click();syncBtns();$('#cfgModal').style.display='flex';});
 $('#cfgClose').onclick=()=>{SFX.click();$('#cfgModal').style.display='none';};
+$('#adminKeyCancel').onclick=()=>{SFX.click();closeAdminKeyPrompt();};
+$('#adminKeySubmit').onclick=submitAdminKey;
+$('#adminKeyInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitAdminKey();}if(e.key==='Escape'){e.preventDefault();closeAdminKeyPrompt();}};
+$('#adminPanelClose').onclick=()=>{SFX.click();$('#adminPanelModal').style.display='none';};
 function showBetaEndNotice(){
  const m=$('#betaEndModal');
  if(!m||Game.state!=='TITLE')return;
@@ -4721,7 +4745,17 @@ $('#btnClearPlan').onclick=()=>{if(Combat.busy||Combat.phase!=='PLAYER')return;S
 $('#btnEndTurn').onclick=()=>{SFX.click();resolveTurn();};
 
 addEventListener('keydown',e=>{
-		 if((e.key==='Escape'||e.key==='Enter')&&$('#betaEndModal')?.style.display==='flex'){SFX.click();$('#betaEndModal').style.display='none';return;}
+ if(e.key===' '&&$('#cfgModal')?.style.display==='flex'&&$('#adminKeyModal')?.style.display!=='flex'&&$('#adminPanelModal')?.style.display!=='flex'){
+  e.preventDefault();
+  adminSpaceCount++;
+  clearTimeout(adminSpaceTimer);
+  adminSpaceTimer=setTimeout(()=>{adminSpaceCount=0;},1400);
+  if(adminSpaceCount>=3){adminSpaceCount=0;openAdminKeyPrompt();}
+  return;
+ }
+ if(e.key==='Escape'&&$('#adminPanelModal')?.style.display==='flex'){SFX.click();$('#adminPanelModal').style.display='none';return;}
+ if(e.key==='Escape'&&$('#adminKeyModal')?.style.display==='flex'){SFX.click();closeAdminKeyPrompt();return;}
+			 if((e.key==='Escape'||e.key==='Enter')&&$('#betaEndModal')?.style.display==='flex'){SFX.click();$('#betaEndModal').style.display='none';return;}
 		 if(e.key==='Escape'&&$('#cfgModal').style.display==='flex'){SFX.click();$('#cfgModal').style.display='none';return;}
 		 if(e.key==='Escape'&&$('#combatBagModal').style.display==='flex'){SFX.click();$('#combatBagModal').style.display='none';return;}
  if(e.key==='Enter'&&Game.state==='TITLE'&&$('#help').style.display!=='flex'&&$('#cfgModal').style.display!=='flex'&&$('#betaEndModal')?.style.display!=='flex'){SFX.click();newGame();goto('DRAFT');}
