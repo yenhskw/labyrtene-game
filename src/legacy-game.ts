@@ -1951,11 +1951,11 @@ function syncBtns(){
  $$('.langBtn').forEach(b=>{b.style.boxShadow=b.dataset.lang===LANGUAGE.value?'inset 0 0 0 3px #ffe08a,0 0 10px rgba(255,224,138,.35)':'inset 0 0 0 2px #000';});
 }
 function applyGfx(){stage.classList.toggle('sharp',!GFX.retro);resizeAll();syncBtns();}
-let adminSpaceCount=0;
+let adminECount=0;
 function adminVolumeReady(){return Math.round(SFX.vol*100)===69&&Math.round(MUSIC_VOL*100)===69;}
 function openAdminKeyPrompt(){
  if(!adminVolumeReady()){toast('사운드와 음악 음량을 모두 69%로 맞추십시오');return;}
- adminSpaceCount=0;
+ adminECount=0;
  $('#adminKeyInput').value='';$('#adminKeyError').textContent='';
  $('#adminKeyModal').style.display='flex';
  setTimeout(()=>$('#adminKeyInput')?.focus(),30);
@@ -1971,8 +1971,8 @@ function submitAdminKey(){
  if(input.value==='rladbsdn69'){SFX.click();openAdminPanel();}
  else{SFX.err();$('#adminKeyError').textContent='마스터키가 올바르지 않습니다.';input.select();}
 }
-$$('.cfgBtn').forEach(b=>b.onclick=()=>{SFX.click();adminSpaceCount=0;syncBtns();$('#cfgModal').style.display='flex';});
-$('#cfgClose').onclick=()=>{SFX.click();adminSpaceCount=0;$('#cfgModal').style.display='none';};
+$$('.cfgBtn').forEach(b=>b.onclick=()=>{SFX.click();adminECount=0;syncBtns();$('#cfgModal').style.display='flex';});
+$('#cfgClose').onclick=()=>{SFX.click();adminECount=0;$('#cfgModal').style.display='none';};
 $('#adminKeyCancel').onclick=()=>{SFX.click();closeAdminKeyPrompt();};
 $('#adminKeySubmit').onclick=submitAdminKey;
 $('#adminKeyInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submitAdminKey();}if(e.key==='Escape'){e.preventDefault();closeAdminKeyPrompt();}};
@@ -4745,10 +4745,10 @@ $('#btnClearPlan').onclick=()=>{if(Combat.busy||Combat.phase!=='PLAYER')return;S
 $('#btnEndTurn').onclick=()=>{SFX.click();resolveTurn();};
 
 addEventListener('keydown',e=>{
- if(e.key===' '&&$('#cfgModal')?.style.display==='flex'&&$('#adminKeyModal')?.style.display!=='flex'&&$('#adminPanelModal')?.style.display!=='flex'){
+ if(e.key.toLowerCase()==='e'&&$('#cfgModal')?.style.display==='flex'&&$('#adminKeyModal')?.style.display!=='flex'&&$('#adminPanelModal')?.style.display!=='flex'){
   e.preventDefault();
-  adminSpaceCount++;
-  if(adminSpaceCount>=3){adminSpaceCount=0;openAdminKeyPrompt();}
+  adminECount++;
+  if(adminECount>=3){adminECount=0;openAdminKeyPrompt();}
   return;
  }
  if(e.key==='Escape'&&$('#adminPanelModal')?.style.display==='flex'){SFX.click();$('#adminPanelModal').style.display='none';return;}
