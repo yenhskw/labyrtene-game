@@ -2544,7 +2544,8 @@ function victory(){
 
 function runResult(kind){
  const R=Game.run||{floor:0,path:[],stats:{battles:0,rooms:0,damage:0,kills:0}},s=R.stats||{};
- const abandoned=kind==='abandon';
+ // 패배도 포기와 동일한 원정 종료 화면을 사용한다.
+ const abandoned=kind==='abandon'||kind==='defeat';
  if(abandoned)newGame();
  const nextState=abandoned?'DRAFT':'TITLE';
  const resultAction=abandoned?'<button class="btn run-rehire" data-act="title">원정대 재고용</button>':btnRow(mBtn('title','◀ 타이틀로',1,false));
