@@ -2105,16 +2105,36 @@ function showCardTip(card,ev,slotIdx){
  const tgLabel=card.tg==='enemy'?'적 1명':card.tg==='all'?'적 전체':card.tg==='ally'?'아군 1명':card.tg==='allies'?'아군 전체':'';
  const kindLabel=card.kind==='ult'?'필살기':'스킬';
  const statLabel=card.pow?` (${(card.stat||'str').toUpperCase()} ×${card.pow})`:card.flat?` (기본 ${card.flat})`:'';
+ const starLabel=cardStarSummary(card);
  tip.style.width='320px';
  tip.style.padding='12px 15px';
  tip.style.fontSize='13.5px';
  tip.innerHTML=`<div style="font-weight:800;color:#ffe08a;font-size:15.5px">${card.glyph} ${card.n}<span class="tag t-${card.t}">${card.t}</span></div>
   <div style="font-size:12px;color:#b8a98c;margin-top:4px">${card.heroName} · ${kindLabel}${slotIdx!=null?` · 예약 ${slotIdx+1}번`:''}${tgLabel?` · 대상: ${tgLabel}`:''}</div>
-  <div style="color:#e6dcc3;margin:6px 0 4px;line-height:1.5">${card.d}${statLabel}</div>
+  <div style="color:#e6dcc3;margin:6px 0 4px;line-height:1.5">${card.d}${statLabel}</div>${starLabel?`<div style="color:#ffe08a;margin:5px 0 4px;line-height:1.45">${starLabel}</div>`:''}
   <div style="font-size:11.5px;color:#8d7f68">${slotIdx!=null?'길게 눌러 정보 확인 · 짧게 클릭: 예약 취소':'길게 눌러 정보 확인 · 짧게 클릭: 대상/예약'}</div>`;
  tip.style.left='640px';
  tip.style.top='545px';
  tip.style.display='block';
+}
+
+function starMultiplier(card){return 1+Math.max(0,(card?.star||1)-1)*.35;}
+function fmtStarValue(value,mult,kind='number'){
+ const scaled=kind==='percent'?Math.round(value*mult*100):Math.round(value*mult*10)/10;
+ return kind==='percent'?`${scaled}%`:String(scaled);
+}
+function cardStarSummary(card){
+ const star=Math.min(3,card?.star||1);
+ if(star<=1)return '';
+ const m=starMultiplier(card), parts=[];
+ if(card.pow)parts.push(`${(card.stat||'str').toUpperCase()} ×${card.pow} → ×${fmtStarValue(card.pow,m)}`);
+ if(card.flat)parts.push(`피해 ${card.flat} → ${fmtStarValue(card.flat,m)}`);
+ for(const [key,label] of [['heal','회복'],['shd','보호막'],['shdAll','전체 보호막'],['spdUp','속도'],['cnt','반격'],['defDown','방어 감소'],['wk','약화'],['psn','중독'],['bld','출혈'],['venom','맹독'],['allyUlt','필살기 충전'],['aliveBonus','생존 적 추가 피해']]){
+  if(card[key])parts.push(`${label} ${card[key]} → ${fmtStarValue(card[key],m)}`);
+ }
+ if(card.reflect)parts.push(`반사 ${Math.round(card.reflect*100)}% → ${fmtStarValue(card.reflect,m,'percent')}`);
+ if(card.taunt)parts.push(`도발 ${card.taunt}턴 → ${fmtStarValue(card.taunt,m)}턴`);
+ return `★${star} 강화: ${parts.length?parts.join(' · '):'효과 강화'}`;
 }
 
 let lpTimer=null,lpTriggered=false;
@@ -2771,12 +2791,6 @@ function dealDamage(src,dst,raw,ignoreDef=false,rawFinal=false){
    }
    if(src.st?.atkMult)dmg*=src.st.atkMult;
    if(src.st?.wk>0)dmg*=.75;
-   if(src.id==='morgan'&&((dst.st?.bld||0)>0||(dst.st?.psn||0)>0||(dst.st?.venom||0)>0)){
-    const hl=Math.max(1,Math.round(dmg*.5)); src.hp=Math.min(src.maxHp,src.hp+hl); popText(src,`+${hl}`,'#6fd48a');
-   }
-   if(src.id==='morgan'&&!(dst.st?.bld||dst.st?.psn||dst.st?.venom)){
-    const hl=Math.max(1,Math.round(dmg*.3)); src.hp=Math.min(src.maxHp,src.hp+hl); popText(src,`+${hl}`,'#6fd48a');
-   }
    const mult=attrMult(src.attr,dst.attr); dmg*=mult;
    if(mult>1&&hasPassive('drum'))dmg*=1.1;
    if(src.id==='morgan'&&src._pierce){dmg*=dst.shd>0?4:2;}
@@ -2798,7 +2812,10 @@ function dealDamage(src,dst,raw,ignoreDef=false,rawFinal=false){
  if(rem>0){dst.hp=Math.max(0,dst.hp-rem);dst._damageTrailPct=Math.max(0,Math.min(100,hpBefore/dst.maxHp*100));dst._damageTrailUntil=performance.now()+700;}
  if(dst.side==='enemy'&&Game.run?.stats){Game.run.stats.damage+=dmg;if(dst.hp<=0)Game.run.stats.kills++;}
  SFX.hit(); popText(dst,`-${dmg}`,'#ff5e4d');
- if(src&&src.side==='ally'&&src.id==='morgan'&&!((dst.st?.bld||0)||(dst.st?.psn||0)||(dst.st?.venom||0))){const hl=Math.max(1,Math.round(dmg*.3));src.hp=Math.min(src.maxHp,src.hp+hl);}
+  if(src&&src.side==='ally'&&src.id==='morgan'){
+   const rate=((dst.st?.bld||0)||(dst.st?.psn||0)||(dst.st?.venom||0))?.5:.3;
+   const hl=Math.max(1,Math.round(dmg*rate));src.hp=Math.min(src.maxHp,src.hp+hl);popText(src,`+${hl}`,'#6fd48a');
+  }
  if(dst.side==='ally'&&src&&src.hp>0){
   let thorns=0; if(dst.st?.reflect)thorns+=Math.round(dmg*dst.st.reflect); if(dst.id==='rian')thorns+=0; if(dst.st&&dst.st.cnt>0)thorns+=6;
   if(thorns>0){src.hp=Math.max(0,src.hp-thorns);popText(src,`반사 -${thorns}`,'#ffb35a');}
@@ -2806,7 +2823,8 @@ function dealDamage(src,dst,raw,ignoreDef=false,rawFinal=false){
  if(src?.side==='ally'&&src.hp<=0)burnDeadHeroCards(src);
  if(dst.id==='gaia'&&shieldBefore>0&&dst.shd<=0){dst.st.earthProtect=3;popText(dst,'대지의 보호','#b8ff83');}
  if(dst.side==='ally'&&dst.hp<=0)burnDeadHeroCards(dst);
- if(src?.side==='ally'&&src.id==='zephyr'&&dst.side==='enemy'&&!rawFinal){
+ if(src?.side==='ally'&&src.id==='zephyr'&&src._zephyrCanSplash&&dst.side==='enemy'&&!rawFinal&&!src._zephyrSplashTriggered){
+  src._zephyrSplashTriggered=true;
   const splash=Math.max(1,Math.round(dmg*.5));
   Combat.enemies.filter(e=>e.hp>0&&e!==dst).forEach(other=>dealDamage(src,other,splash,true,true));
  }
@@ -2944,7 +2962,7 @@ function renderHand(){
      <div class="cc-name">${c.n} ${star}</div>
      <div class="cc-tline"><span class="tag t-${c.t} cc-type">${c.t}</span><span class="cc-div"></span></div>
     </div>
-    <div class="cc-desc">${c.d}</div>
+     <div class="cc-desc">${c.d}${cardStarSummary(c)?`<br><span style="color:#ffe08a;font-size:10px">${cardStarSummary(c)}</span>`:''}</div>
    </div>
   </div>`;
  }).join('');
@@ -4322,7 +4340,7 @@ async function lungeUnit(u,dir=1,target=null,card=null,allTargets=null){
 
 async function executeAllyPlan(p){
  const c=p.card, u=Combat.allies.find(a=>a.id===c.heroId); if(!u||u.hp<=0)return;
- const starMult=1+((c.star||1)-1)*.35;
+ const starMult=starMultiplier(c);
  const hIdx=Combat.hand.findIndex(x=>x.uid===c.uid); if(hIdx>=0)Combat.hand.splice(hIdx,1); renderHand();
  let targets=[];
  if(c.tg==='all')targets=Combat.enemies.filter(e=>e.hp>0);
@@ -4341,8 +4359,10 @@ async function executeAllyPlan(p){
  if(c.selfCost)u.hp=Math.max(1,u.hp-c.selfCost);
  if(c.pow||c.flat){
   let base=(c.pow?(u[c.stat||'str']*c.pow):c.flat)*starMult;
-  if(c.aliveBonus)base+=Combat.enemies.filter(e=>e.hp>0).length*c.aliveBonus;
+  if(c.aliveBonus)base+=Combat.enemies.filter(e=>e.hp>0).length*c.aliveBonus*starMult;
   if(c.crit)base*=c.crit;
+  u._zephyrSplashTriggered=false;
+  u._zephyrCanSplash=u.id==='zephyr'&&damageTargets.length===1;
   damageTargets.forEach(t=>{
    u._pierce=!!c.pierce; const dealt=dealDamage(u,t,base,false);u._pierce=false;
    if(c.exec&&t.hp>0&&t.hp/t.maxHp<=c.exec){t.hp=0;popText(t,'처형!','#ff2a4a');}
@@ -4354,11 +4374,13 @@ async function executeAllyPlan(p){
    if(c.venom){t.st.venom=(t.st.venom||0)+Math.round(c.venom*starMult);t.st.venomTurns=5;}
    if(c.stun&&u.ult>=4)t.st.stun=Math.round(c.stun*starMult);
   });
+  u._zephyrSplashTriggered=false;
+  u._zephyrCanSplash=false;
  } else {
-  damageTargets.forEach(t=>{if(c.wk)t.st.wk=Math.max(t.st.wk||0,c.wk);});
+  damageTargets.forEach(t=>{if(c.wk)t.st.wk=Math.max(t.st.wk||0,Math.round(c.wk*starMult));});
  }
  if(u.id==='lucian'&&c.t==='지원')Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,4,false));
- if(c.shieldDamage){const amount=u.shd;Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,amount,true));}
+ if(c.shieldDamage){const amount=Math.round(u.shd*starMult);Combat.enemies.filter(e=>e.hp>0).forEach(t=>dealDamage(u,t,amount,true));}
  if(c.heal){SFX.heal();targets.forEach(t=>{const amount=(c.healStat?u[c.healStat||'str']:c.heal)*starMult;t.hp=Math.min(t.maxHp,t.hp+amount);popText(t,`+${Math.round(amount)}`,'#6fd48a');});}
  if(c.shd){const amount=Math.round(c.shd*starMult);targets.forEach(t=>{t.shd=(t.shd||0)+amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
  if(c.shdAll){const amount=Math.round(c.shdAll*starMult);Combat.allies.filter(a=>a.hp>0).forEach(t=>{t.shd+=amount;popText(t,`🛡+${amount}`,'#7fc8ff');});}
@@ -4367,8 +4389,8 @@ async function executeAllyPlan(p){
  if(c.cleanse)targets.forEach(t=>{t.st.wk=0;t.st.psn=0;t.st.bld=0;t.st.venom=0;});
  if(c.spdUp)targets.forEach(t=>{const amount=Math.round(c.spdUp*starMult);t.st.spd=(t.st.spd||0)+amount;if(c.spdDur)t.st.spdTurns=Math.max(t.st.spdTurns||0,c.spdDur);popText(t,`속도 +${amount}`,'#ffe08a');});
  if(c.cnt)targets.forEach(t=>{t.st.cnt=Math.max(t.st.cnt||0,Math.round(c.cnt*starMult));});
- if(c.taunt){targets.forEach(t=>{t.st.taunt=c.taunt;});}
- if(c.selfShd){const amount=Math.round(c.selfShd*starMult);u.shd+=amount;if(u.id==='rian')u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05*starMult);popText(u,`🛡+${amount}`,'#7fc8ff');}
+ if(c.taunt){targets.forEach(t=>{t.st.taunt=Math.round(c.taunt*starMult);});}
+ if(c.selfShd){const amount=Math.round(c.selfShd*starMult);u.shd+=amount;popText(u,`🛡+${amount}`,'#7fc8ff');}
  if(u.id==='rian'&&(c.shd||c.shdAll)){u.st.guardReduction=Math.min(.5,(u.st.guardReduction||0)+.05);}
  if(u.id==='gaia'&&(c.shd||c.shdAll)){u.hp=Math.min(u.maxHp,u.hp+5);}
  if(c.supportAll)Combat.allies.filter(a=>a.hp>0).forEach(t=>{const amount=Math.round((c.shd||0)*starMult);t.shd+=amount;if(amount)popText(t,`🛡+${amount}`,'#7fc8ff');});
