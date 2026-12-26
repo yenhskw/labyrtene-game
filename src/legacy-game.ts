@@ -145,7 +145,7 @@ const UI_TRANSLATIONS=[
  ['가시 갑주 파편','Thornplate Shard'],['보호막 보유 중 받는 피해 -10%, 공격받으면 2 반격.','-10% damage taken while shielded; deal 2 Counter damage when hit.'],
  ['정화의 종','Bell of Purification'],['전투당 1회 사용: 파티 전원의 약화·중독 해제 + 5 회복.','Once per battle: Cleanse Weaken & Poison from all allies + heal 5.'],
  ['질풍의 깃털','Gale Feather'],['아군 전체 속력(SPD) +1.','All allies SPD +1.'],
- ['시간의 모래시계','Hourglass of Time'],['전투당 1회 사용: 핸드 카드 3장 즉시 보충.','Once per battle: Immediately draw 3 cards.'],
+ ['시간의 모래시계','Hourglass of Time'],['매 턴 종료 시 감소한 체력의 30%를 회복합니다.','At the end of each turn, recover 30% of missing HP.'],
  ['예언가의 구슬','Seer\'s Orb'],['재사용 대기 2턴: 핸드 1장을 버리고 새 카드 2장 보충.','Cooldown 2T: Discard 1 card and draw 2 new cards.'],
  ['번개 두루마리','Lightning Scroll'],['적 1명에게 14 피해, 가장 빠른 적의 속력 -3.','Deal 14 damage to 1 enemy and reduce the fastest enemy\'s SPD by 3.'],
  ['별빛 룬석','Starlight Runestone'],['전투 시작 시 아군 필살기 게이지 +1.','At battle start, allies gain +1 Ultimate gauge.'],
@@ -488,7 +488,7 @@ const ITEMS=[
  {id:'thorn',npc:'jade',cat:'패시브',name:'가시 갑주 파편',icon:'🌿',price:36,desc:'보호막 보유 중 받는 피해 -10%, 공격받으면 2 반격.'},
  {id:'bell',npc:'jade',cat:'액티브',name:'정화의 종',icon:'🔔',price:40,desc:'전투당 1회 사용: 파티 전원의 약화·중독 해제 + 5 회복.'},
  {id:'feather',npc:'azure',cat:'패시브',name:'질풍의 깃털',icon:'🪶',price:28,desc:'아군 전체 속력(SPD) +1.'},
- {id:'hourglass',npc:'azure',cat:'액티브',name:'시간의 모래시계',icon:'⏳',price:52,desc:'전투당 1회 사용: 핸드 카드 3장 즉시 보충.'},
+ {id:'hourglass',npc:'azure',cat:'패시브',name:'시간의 모래시계',icon:'⏳',price:52,desc:'매 턴 종료 시 감소한 체력의 30%를 회복합니다.'},
  {id:'orb',npc:'azure',cat:'재사용',name:'예언가의 구슬',icon:'🔮',price:40,desc:'재사용 대기 2턴: 핸드 1장을 버리고 새 카드 2장 보충.'},
  {id:'scroll',npc:'azure',cat:'1회용',name:'번개 두루마리',icon:'📜',price:22,desc:'적 1명에게 14 피해, 가장 빠른 적의 속력 -3.'},
  {id:'rune',npc:'azure',cat:'패시브',name:'별빛 룬석',icon:'💠',price:48,desc:'전투 시작 시 아군 필살기 게이지 +1.'}
@@ -4450,6 +4450,15 @@ function tickStatusEffects(){
   if(u.side==='enemy'&&u.hp<=0&&Game.run?.stats){Game.run.stats.kills++;}
  });
 }
+function applyHourglassRegen(){
+ if(!hasPassive('hourglass'))return;
+ Combat.allies.forEach(a=>{
+  if(a.hp<=0||a.hp>=a.maxHp)return;
+  const heal=Math.max(1,Math.round((a.maxHp-a.hp)*.3));
+  a.hp=Math.min(a.maxHp,a.hp+heal);
+  popText(a,`⏳ +${heal}`,'#8fe4ff');
+ });
+}
 
 function checkCombatEnd(){
  Combat.allies.filter(a=>a.hp<=0).forEach(burnDeadHeroCards);
@@ -4514,8 +4523,9 @@ async function resolveTurn(){
   if(checkCombatEnd()){Combat.busy=false;return;}
  }
 
- tickStatusEffects();
- renderCombatUI();
+	 tickStatusEffects();
+	 applyHourglassRegen();
+	 renderCombatUI();
  await sleep(300);
  if(checkCombatEnd()){Combat.busy=false;return;}
 
@@ -4537,7 +4547,6 @@ function useCombatItem(idx){
  else if(it.id==='flask'){const low=Combat.allies.filter(a=>a.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(low){low.hp=Math.min(low.maxHp,low.hp+10);popText(low,'+10','#6fd48a');logC(`🍶 <b>생명의 샘물병</b>: ${low.name} 10 회복`);}}
  else if(it.id==='potion'){const low=Combat.allies.filter(a=>a.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(low){low.hp=Math.min(low.maxHp,low.hp+25);popText(low,'+25','#6fd48a');logC(`🧪 <b>치유 물약</b>: ${low.name} 25 회복`);}}
  else if(it.id==='bell'){Combat.allies.forEach(a=>{if(a.hp>0){a.st.wk=0;a.st.psn=0;a.hp=Math.min(a.maxHp,a.hp+5);popText(a,'정화 +5','#6fd48a');}});logC('🔔 <b>정화의 종</b>: 약화·중독 해제 & 5 회복');}
- else if(it.id==='hourglass'){dealCardsAnim(drawCards(3),false);logC('⏳ <b>시간의 모래시계</b>: 카드 3장 보충');}
  else if(it.id==='orb'){if(Combat.hand.length)Combat.hand.shift();dealCardsAnim(drawCards(2),false);logC('🔮 <b>예언가의 구슬</b>: 카드 교체 및 2장 보충');}
  else if(it.id==='scroll'){const t=Combat.enemies.find(en=>en.hp>0);if(t){dealDamage(null,t,14,true);t.st.spd=-3;logC(`📜 <b>번개 두루마리</b>: ${t.name} 14 피해 & 속력 -3`);}}
 
