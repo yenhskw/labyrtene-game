@@ -1952,7 +1952,11 @@ function syncBtns(){
 }
 function applyGfx(){stage.classList.toggle('sharp',!GFX.retro);resizeAll();syncBtns();}
 let adminECount=0;
-function adminVolumeReady(){return Math.round(SFX.vol*100)===69&&Math.round(MUSIC_VOL*100)===69;}
+function adminVolumeReady(){
+ const soundValue=Number($('#volRange')?.value??Math.round(SFX.vol*100));
+ const musicValue=Number($('#musicVolRange')?.value??Math.round(MUSIC_VOL*100));
+ return soundValue===69&&musicValue===69;
+}
 function openAdminKeyPrompt(){
  if(!adminVolumeReady()){toast('사운드와 음악 음량을 모두 69%로 맞추십시오');return;}
  adminECount=0;
@@ -4745,7 +4749,8 @@ $('#btnClearPlan').onclick=()=>{if(Combat.busy||Combat.phase!=='PLAYER')return;S
 $('#btnEndTurn').onclick=()=>{SFX.click();resolveTurn();};
 
 addEventListener('keydown',e=>{
- if(e.key.toLowerCase()==='e'&&$('#cfgModal')?.style.display==='flex'&&$('#adminKeyModal')?.style.display!=='flex'&&$('#adminPanelModal')?.style.display!=='flex'){
+ const isAdminE=e.code==='KeyE'||String(e.key||'').toLowerCase()==='e';
+ if(isAdminE&&$('#cfgModal')?.style.display==='flex'&&$('#adminKeyModal')?.style.display!=='flex'&&$('#adminPanelModal')?.style.display!=='flex'){
   e.preventDefault();
   adminECount++;
   if(adminECount>=3){adminECount=0;openAdminKeyPrompt();}
